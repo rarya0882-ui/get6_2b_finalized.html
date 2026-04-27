@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Module 3 – Exercise</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d1018;
+    --panel: #13172a;
+    --accent: #c8a96e;
+    --accent2: #6eb5c8;
+    --text: #e8e6df;
+    --dim: #7a7870;
+    --correct: #4caf7d;
+    --wrong: #e05a5a;
+    --life-full: #e05a5a;
+    --easy: #6ec88a;
+    --medium: #e8c96e;
+    --tricky: #e87d7d;
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Lato', sans-serif;
+    overflow: hidden;
+  }
+
+  /* ══ PHASE 1: VISUAL NOVEL ══ */
+  #phase1 {
+    width: 100vw; height: 100vh;
+    position: relative;
+    background: linear-gradient(160deg, #0a0d18 0%, #111528 55%, #181f38 100%);
+    display: flex; flex-direction: column;
+  }
+
+  #phase1::before {
+    content:'';
+    position:absolute; inset:0;
+    background:
+      radial-gradient(1px 1px at 15% 20%, rgba(255,255,255,0.35) 0%, transparent 100%),
+      radial-gradient(1px 1px at 70% 10%, rgba(255,255,255,0.25) 0%, transparent 100%),
+      radial-gradient(1px 1px at 40% 30%, rgba(255,255,255,0.2)  0%, transparent 100%),
+      radial-gradient(1px 1px at 90% 25%, rgba(255,255,255,0.3)  0%, transparent 100%),
+      radial-gradient(1px 1px at 55% 15%, rgba(255,255,255,0.15) 0%, transparent 100%);
+    pointer-events:none;
+  }
+
+  #char-jiro, #char-ren {
+    position: absolute;
+    bottom: 100px;
+    height: 82vh;
+    width: auto;
+    object-fit: contain;
+    transition: opacity 0.5s ease, transform 0.5s ease;
+    pointer-events: none;
+    filter: drop-shadow(0 10px 30px rgba(0,0,0,0.7));
+  }
+  #char-jiro { left: 60px; }
+  #char-ren  { right: 60px; }
+  .char-hidden  { opacity: 0 !important; transform: translateY(30px) !important; }
+  .char-visible { opacity: 1 !important; transform: translateY(0) !important; }
+
+  #dialog-box {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 185px;
+    background: linear-gradient(135deg, rgba(10,13,24,0.97) 0%, rgba(17,21,40,0.97) 100%);
+    border-top: 2px solid var(--accent);
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 18px 80px;
+    z-index: 10;
+    box-shadow: 0 -4px 40px rgba(0,0,0,0.8);
+  }
+  #dialog-box::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+  #speaker-name {
+    font-family: 'Cinzel', serif;
+    font-size: 1.05rem; color: var(--accent);
+    letter-spacing: 0.15em; margin-bottom: 8px;
+    text-shadow: 0 0 15px rgba(200,169,110,0.4);
+  }
+  #dialog-text { font-size: 1.15rem; line-height: 1.7; color: var(--text); }
+  #next-hint {
+    position: absolute; bottom: 16px; right: 30px;
+    font-size: 0.78rem; color: var(--accent);
+    opacity: 0; animation: blink 1.4s ease-in-out infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:0.2} 50%{opacity:1} }
+
+  /* ══ PHASE 2: EXERCISE ══ */
+  #phase2 {
+    display: none;
+    width: 100vw; height: 100vh;
+    background: linear-gradient(160deg, #0a0d18 0%, #111528 100%);
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 24px 60px 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  #phase2::before {
+    content:''; position:absolute; inset:0;
+    background: radial-gradient(ellipse at 50% 40%, rgba(200,169,110,0.04) 0%, transparent 60%);
+    pointer-events:none;
+  }
+
+  /* top bar */
+  #top-bar {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+    position: relative; z-index:1;
+  }
+
+  #level-badge {
+    font-family: 'Cinzel', serif;
+    font-size: 0.78rem;
+    letter-spacing: 0.15em;
+    padding: 5px 18px;
+    border-radius: 20px;
+    transition: all 0.4s;
+  }
+  #level-badge.easy   { background: rgba(110,200,138,0.15); color: var(--easy);   border: 1px solid rgba(110,200,138,0.3); }
+  #level-badge.medium { background: rgba(232,201,110,0.15); color: var(--medium); border: 1px solid rgba(232,201,110,0.3); }
+  #level-badge.tricky { background: rgba(232,125,125,0.15); color: var(--tricky); border: 1px solid rgba(232,125,125,0.3); }
+
+  #progress-info {
+    font-family: 'Cinzel', serif;
+    font-size: 0.82rem;
+    color: var(--dim);
+    letter-spacing: 0.1em;
+  }
+
+  /* life bar */
+  #life-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  #life-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    color: var(--dim);
+    letter-spacing: 0.1em;
+  }
+  #hearts {
+    display: flex;
+    gap: 6px;
+  }
+  .heart {
+    font-size: 1.4rem;
+    transition: transform 0.3s, opacity 0.3s;
+  }
+  .heart.lost {
+    opacity: 0.2;
+    transform: scale(0.8);
+    filter: grayscale(1);
+  }
+  .heart.shake {
+    animation: heartShake 0.4s ease;
+  }
+  @keyframes heartShake {
+    0%,100%{transform:scale(1)}
+    25%{transform:scale(1.3) rotate(-10deg)}
+    75%{transform:scale(0.9) rotate(5deg)}
+  }
+
+  /* question card */
+  #question-card {
+    width: 72%;
+    background: rgba(19,23,42,0.9);
+    border: 1px solid rgba(200,169,110,0.2);
+    border-radius: 18px;
+    padding: 36px 48px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+    position: relative; z-index:1;
+    animation: cardIn 0.4s ease;
+  }
+  @keyframes cardIn { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+
+  #q-number {
+    font-family: 'Cinzel', serif;
+    font-size: 0.78rem;
+    color: var(--dim);
+    letter-spacing: 0.15em;
+    margin-bottom: 16px;
+  }
+
+  #q-sentence {
+    font-size: 1.35rem;
+    line-height: 1.7;
+    color: var(--text);
+    margin-bottom: 32px;
+    text-align: center;
+    font-weight: 300;
+  }
+
+  #q-sentence .blank {
+    display: inline-block;
+    min-width: 80px;
+    border-bottom: 2px solid var(--accent);
+    color: var(--accent);
+    font-weight: 700;
+    text-align: center;
+    padding: 0 8px;
+  }
+
+  #choices {
+    display: flex;
+    gap: 14px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .choice-btn {
+    padding: 14px 32px;
+    border-radius: 10px;
+    border: 1px solid rgba(200,169,110,0.25);
+    background: rgba(200,169,110,0.07);
+    color: var(--text);
+    font-family: 'Lato', sans-serif;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s, transform 0.15s, box-shadow 0.15s;
+    min-width: 140px;
+    text-align: center;
+  }
+  .choice-btn:hover {
+    background: rgba(200,169,110,0.15);
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 16px rgba(200,169,110,0.2);
+  }
+  .choice-btn.correct-flash {
+    background: rgba(76,175,125,0.25) !important;
+    border-color: var(--correct) !important;
+    color: var(--correct) !important;
+    transform: scale(1.04);
+  }
+  .choice-btn.wrong-flash {
+    background: rgba(224,90,90,0.2) !important;
+    border-color: var(--wrong) !important;
+    color: var(--wrong) !important;
+  }
+  .choice-btn:disabled { pointer-events: none; }
+
+  /* progress bar */
+  #progress-bar-wrap {
+    width: 72%;
+    height: 5px;
+    background: rgba(255,255,255,0.07);
+    border-radius: 3px;
+    margin: 16px 0 0;
+    overflow: hidden;
+    position: relative; z-index:1;
+  }
+  #progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    width: 0%;
+    border-radius: 3px;
+    transition: width 0.5s ease;
+  }
+
+  /* warning overlay */
+  #warning-overlay {
+    position: fixed; inset:0; z-index:100; pointer-events:none;
+  }
+  #warning-char {
+    position: absolute;
+    bottom: 0px;
+    height: 85vh; width: auto; object-fit: contain;
+    opacity: 0;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+    transform: translateY(40px);
+    filter: drop-shadow(0 10px 30px rgba(0,0,0,0.8));
+  }
+  #warning-char.wl { left: 60px; }
+  #warning-char.wr { right: 60px; }
+  #warning-bubble {
+    position: absolute;
+    background: rgba(10,13,24,0.97);
+    border-radius: 14px;
+    padding: 14px 22px;
+    font-size: 0.95rem;
+    max-width: 300px;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    line-height: 1.6;
+  }
+  #warning-bubble.jiro-style { border: 2px solid var(--wrong); color: var(--wrong); }
+  #warning-bubble.ren-style  { border: 2px solid var(--accent2); color: var(--accent2); }
+
+  /* game over overlay */
+  #gameover-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.88); z-index: 200;
+    flex-direction: column; align-items: center; justify-content: center;
+  }
+  #gameover-overlay.show { display: flex; }
+  .gameover-box {
+    background: linear-gradient(135deg, #13172b, #200f0f);
+    border: 2px solid var(--wrong);
+    border-radius: 20px; padding: 50px 70px;
+    text-align: center;
+    box-shadow: 0 0 60px rgba(224,90,90,0.2);
+    animation: popIn 0.5s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .gameover-box h1 { font-family:'Cinzel',serif; font-size:2.2rem; color:var(--wrong); margin-bottom:14px; }
+  .gameover-box p  { font-size:1rem; color:var(--dim); line-height:1.7; margin-bottom:28px; }
+  .restart-btn {
+    display: inline-block;
+    background: var(--wrong); color: #fff;
+    font-family: 'Cinzel', serif; font-size: 0.95rem;
+    letter-spacing: 0.15em; padding: 13px 38px;
+    border-radius: 8px; border: none; cursor: pointer;
+    transition: background 0.2s, transform 0.15s;
+    box-shadow: 0 4px 20px rgba(224,90,90,0.3);
+  }
+  .restart-btn:hover { background: #e87070; transform: translateY(-2px); }
+
+  /* congrats overlay */
+  #congrats-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.85); z-index: 200;
+    flex-direction: column; align-items: center; justify-content: center;
+  }
+  #congrats-overlay.show { display: flex; }
+  .congrats-box {
+    background: linear-gradient(135deg, #13172b, #0f2018);
+    border: 2px solid var(--accent);
+    border-radius: 20px; padding: 50px 70px;
+    text-align: center;
+    box-shadow: 0 0 60px rgba(200,169,110,0.2);
+    animation: popIn 0.5s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes popIn { from{opacity:0;transform:scale(0.7)} to{opacity:1;transform:scale(1)} }
+  .congrats-box h1 { font-family:'Cinzel',serif; font-size:2.2rem; color:var(--accent); margin-bottom:14px; text-shadow:0 0 30px rgba(200,169,110,0.4); }
+  .congrats-box p  { font-size:1rem; color:var(--dim); line-height:1.7; margin-bottom:28px; }
+  .continue-btn {
+    display: inline-block;
+    background: var(--accent); color: #0a0d18;
+    font-family: 'Cinzel', serif; font-size: 0.95rem;
+    letter-spacing: 0.15em; padding: 13px 38px;
+    border-radius: 8px; border: none; cursor: pointer;
+    text-decoration: none;
+    transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+    box-shadow: 0 4px 20px rgba(200,169,110,0.25);
+  }
+  .continue-btn:hover { background: #dfc080; transform: translateY(-2px); }
+
+  /* ── MOBILE RESPONSIVE ── */
+  @media (max-width: 768px) {
+    #char-jiro, #char-ren { height: 45vh; }
+    #char-jiro { left: 10px; }
+    #char-ren  { right: 10px; }
+    #dialog-box { padding: 14px 20px; height: 150px; }
+    #dialog-text { font-size: 0.95rem; line-height: 1.55; }
+    #speaker-name { font-size: 0.9rem; }
+
+    #phase2 { padding: 16px 16px 20px; }
+    #top-bar { flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    #level-badge { font-size: 0.68rem; padding: 4px 12px; }
+    #progress-info { font-size: 0.72rem; }
+    #life-label { font-size: 0.68rem; }
+    .heart { font-size: 1.1rem; }
+
+    #question-card { width: 96%; padding: 20px 22px; }
+    #q-number { font-size: 0.7rem; margin-bottom: 10px; }
+    #q-sentence { font-size: 1.05rem; margin-bottom: 20px; }
+    #choices { gap: 10px; }
+    .choice-btn { padding: 12px 20px; font-size: 0.9rem; min-width: 100px; flex: 1 1 40%; }
+
+    #progress-bar-wrap { width: 96%; }
+
+    #warning-char { height: 45vh; }
+    #warning-char.wl { left: 10px; }
+    #warning-char.wr { right: 10px; }
+    #warning-bubble { max-width: 220px; font-size: 0.82rem; padding: 12px 16px; bottom: 280px !important; }
+
+    .gameover-box, .congrats-box { padding: 30px 24px; width: 90%; }
+    .gameover-box h1, .congrats-box h1 { font-size: 1.5rem; }
+    .gameover-box p, .congrats-box p { font-size: 0.9rem; }
+    .restart-btn, .continue-btn { padding: 12px 28px; font-size: 0.85rem; }
+  }
+
+  @media (max-width: 480px) {
+    #char-jiro, #char-ren { height: 35vh; opacity: 0.6; }
+    #dialog-box { height: 130px; padding: 12px 16px; }
+    #dialog-text { font-size: 0.85rem; }
+    #speaker-name { font-size: 0.8rem; }
+
+    #question-card { padding: 16px 18px; }
+    #q-sentence { font-size: 0.95rem; }
+    .choice-btn { padding: 10px 14px; font-size: 0.82rem; min-width: 80px; flex: 1 1 100%; }
+    #q-sentence .blank { min-width: 50px; }
+
+    .gameover-box h1, .congrats-box h1 { font-size: 1.25rem; }
+    .gameover-box p, .congrats-box p { font-size: 0.82rem; }
+  }
+
+</style>
+<base target="_blank">
+</head>
+<body>
+
+<audio id="bgm" src="exercise.mp3" loop></audio>
+
+<!-- ══ PHASE 1: VISUAL NOVEL ══ -->
+<div id="phase1">
+  <img id="char-jiro" class="char-hidden" src="Jiro_normal.png" alt="Jiro">
+  <img id="char-ren"  class="char-hidden" src="Ren_normal.png"  alt="Ren">
+
+  <div id="dialog-box">
+    <div id="speaker-name">—</div>
+    <div id="dialog-text"></div>
+    <div id="next-hint">▶ Click to continue</div>
+  </div>
+</div>
+
+<!-- ══ PHASE 2: EXERCISE ══ -->
+<div id="phase2">
+
+  <!-- Top bar -->
+  <div id="top-bar">
+    <div id="level-badge" class="easy">🟢 EASY LEVEL</div>
+    <div id="progress-info">Question 1 / 20</div>
+    <div id="life-bar-wrap">
+      <div id="life-label">LIVES</div>
+      <div id="hearts">
+        <span class="heart" id="h1">❤️</span>
+        <span class="heart" id="h2">❤️</span>
+        <span class="heart" id="h3">❤️</span>
+        <span class="heart" id="h4">❤️</span>
+        <span class="heart" id="h5">❤️</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Question card -->
+  <div id="question-card">
+    <div id="q-number">QUESTION 1 OF 20</div>
+    <div id="q-sentence"></div>
+    <div id="choices"></div>
+  </div>
+
+  <!-- Progress bar -->
+  <div id="progress-bar-wrap">
+    <div id="progress-bar"></div>
+  </div>
+
+</div>
+
+<!-- Warning overlay -->
+<div id="warning-overlay">
+  <img id="warning-char" src="" alt="">
+  <div id="warning-bubble"></div>
+</div>
+
+<!-- Game Over overlay -->
+<div id="gameover-overlay">
+  <div class="gameover-box">
+    <h1>💔 Out of Lives!</h1>
+    <p>You've used all 5 lives.<br>Don't give up — go back to the beginning and try again!</p>
+    <button class="restart-btn" onclick="restartGame()">Try Again →</button>
+  </div>
+</div>
+
+<!-- Congrats overlay -->
+<div id="congrats-overlay">
+  <div class="congrats-box">
+    <h1>🌟 Excellent!</h1>
+    <p>You answered all 20 questions correctly.<br>Your understanding of predictions and reasons is solid!</p>
+    <a href="module4.html" class="continue-btn">Continue to Next Activity →</a>
+  </div>
+</div>
+
+<script>
+// ─── DIALOGS ─────────────────────────────────────────
+const dialogs = [
+  { speaker:'Jiro', img:'Jiro_normal.png', side:'left',
+    text:"You've already built the sentences.<br>Now, we test your accuracy." },
+  { speaker:'Ren',  img:'Ren_normal.png',  side:'right',
+    text:'U-um… this time… you don\'t need to build the sentence…' },
+  { speaker:'Jiro', img:'Jiro_normal.png', side:'left',
+    text:'Correct. You will choose the correct answer.' },
+  { speaker:'Ren',  img:'Ren_normal.png',  side:'right',
+    text:'Each sentence has… a missing or wrong word…' },
+  { speaker:'Jiro', img:'Jiro_aha.png',    side:'left',
+    text:'Your task is to select the correct one.<br>No hesitation. No guessing.' },
+  { speaker:'Ren',  img:'Ren_dissapointed.png', side:'right',
+    text:'T-try to remember the patterns…<br>👉 Prediction uses <b>"will"</b> &nbsp;&nbsp; 👉 Reason uses <b>"because"</b> or <b>"since"</b>' },
+  { speaker:'Ren',  img:'Ren_dissapointed.png', side:'right',
+    text:"It's okay if you make mistakes… You can learn from them…" },
+  { speaker:'Jiro', img:'Jiro_serious.png', side:'left',
+    text:'But do not rely on luck. Think before you choose.' },
+  { speaker:'Jiro', img:'Jiro_serious.png', side:'left',
+    text:'Begin.' },
+];
+
+// ─── QUESTIONS ───────────────────────────────────────
+const questions = [
+  // EASY
+  { level:'easy',   sentence:'It ___ be useful.',                                         blank:true,  choices:['is','will','are'],           answer:1 },
+  { level:'easy',   sentence:'People ___ use this robot.',                                blank:true,  choices:['will','do','does'],           answer:0 },
+  { level:'easy',   sentence:'___ it is useful, people like it.',                         blank:true,  choices:['Because','Will','Is'],        answer:0 },
+  { level:'easy',   sentence:'___ it helps people, it is popular.',                       blank:true,  choices:['Since','Are','Will'],         answer:0 },
+  { level:'easy',   sentence:'This robot ___ help families.',                             blank:true,  choices:['will','helps','helping'],     answer:0 },
+  { level:'easy',   sentence:'___ it is easy to use, people will like it.',               blank:true,  choices:['Because','Will','Is'],        answer:0 },
+  { level:'easy',   sentence:'It ___ be expensive.',                                      blank:true,  choices:['will','is','are'],            answer:0 },
+  // MEDIUM
+  { level:'medium', sentence:'People ___ buy it because it is useful.',                   blank:true,  choices:['will','are','do'],            answer:0 },
+  { level:'medium', sentence:'It ___ be popular since it is helpful.',                    blank:true,  choices:['will','is','does'],           answer:0 },
+  { level:'medium', sentence:'___ it has sensors, it can avoid walls.',                   blank:true,  choices:['Because','Will','Are'],       answer:0 },
+  { level:'medium', sentence:'This device ___ improve learning.',                         blank:true,  choices:['will','improves','improving'],answer:0 },
+  { level:'medium', sentence:'___ it saves time, people will use it.',                    blank:true,  choices:['Since','Will','Is'],          answer:0 },
+  { level:'medium', sentence:'It ___ help students in the future.',                       blank:true,  choices:['will','is','helping'],        answer:0 },
+  { level:'medium', sentence:'People will like it ___ it is smart.',                      blank:true,  choices:['because','will','is'],        answer:0 },
+  // TRICKY
+  { level:'tricky', sentence:"Adeline's Bags ___ on cat backpacks.",                      blank:true,  choices:['is working','works','will work'],    answer:2 },
+  { level:'tricky', sentence:'They ___ people carry their cats comfortably.',             blank:true,  choices:['helps','will help','helping'],       answer:1 },
+  { level:'tricky', sentence:'My cat ___ in the bag.',                                    blank:true,  choices:["won't fit","does not fitting","is not fit"], answer:0 },
+  { level:'tricky', sentence:"Adeline's design ___ you down.",                            blank:true,  choices:["doesn't let","will let","won't let"], answer:2 },
+  { level:'tricky', sentence:'The backpack ___ in many different sizes.',                 blank:true,  choices:['will come','coming','comes'],        answer:0 },
+  { level:'tricky', sentence:'The bag ___ a cat kit.',                                    blank:true,  choices:['will also contain','to contain','is containing'], answer:0 },
+];
+
+const MAX_LIVES = 5;
+let lives    = MAX_LIVES;
+let qIndex   = 0;
+let answered = false;
+
+// ─── DIALOG ENGINE ───────────────────────────────────
+let dialogIdx  = 0;
+let isAnimating = false;
+const charJiro  = document.getElementById('char-jiro');
+const charRen   = document.getElementById('char-ren');
+const speakerEl = document.getElementById('speaker-name');
+const textEl    = document.getElementById('dialog-text');
+const nextHint  = document.getElementById('next-hint');
+const bgm       = document.getElementById('bgm');
+
+function showDialog(idx) {
+  if (idx >= dialogs.length) { startExercise(); return; }
+  const d = dialogs[idx];
+  isAnimating = true;
+  const active = d.side === 'left' ? charJiro : charRen;
+  const other  = d.side === 'left' ? charRen  : charJiro;
+  other.className  = 'char-hidden';
+  active.src       = d.img;
+  active.className = 'char-visible';
+  speakerEl.textContent = d.speaker;
+  textEl.innerHTML = d.text;
+  nextHint.style.opacity = '0';
+  setTimeout(() => { nextHint.style.opacity = ''; isAnimating = false; }, 600);
+}
+
+function advance() {
+  if (isAnimating) return;
+  dialogIdx++;
+  showDialog(dialogIdx);
+}
+
+document.getElementById('phase1').addEventListener('click', advance);
+document.addEventListener('keydown', () => {
+  if (document.getElementById('phase1').style.display !== 'none') advance();
+});
+
+document.addEventListener('click', function startBGM() {
+  bgm.volume = 0.5;
+  bgm.play().catch(()=>{});
+  document.removeEventListener('click', startBGM);
+}, { once: true });
+
+setTimeout(() => showDialog(0), 300);
+
+// ─── START EXERCISE ───────────────────────────────────
+function startExercise() {
+  charJiro.className = 'char-hidden';
+  charRen.className  = 'char-hidden';
+  setTimeout(() => {
+    document.getElementById('phase1').style.display = 'none';
+    document.getElementById('phase2').style.display = 'flex';
+    loadQuestion();
+  }, 600);
+}
+
+// ─── LOAD QUESTION ────────────────────────────────────
+function loadQuestion() {
+  answered = false;
+  const q = questions[qIndex];
+
+  // level badge
+  const badge = document.getElementById('level-badge');
+  if (q.level === 'easy')   { badge.textContent = '🟢 EASY LEVEL';   badge.className = 'easy'; }
+  if (q.level === 'medium') { badge.textContent = '🟡 MEDIUM LEVEL'; badge.className = 'medium'; }
+  if (q.level === 'tricky') { badge.textContent = '🔴 TRICKY LEVEL'; badge.className = 'tricky'; }
+
+  // progress
+  document.getElementById('progress-info').textContent = `Question ${qIndex+1} / ${questions.length}`;
+  document.getElementById('q-number').textContent = `QUESTION ${qIndex+1} OF ${questions.length}`;
+
+  // sentence with blank
+  const sentenceEl = document.getElementById('q-sentence');
+  const displayed  = q.sentence.replace('___', '<span class="blank">___</span>');
+  sentenceEl.innerHTML = displayed;
+
+  // choices
+  const choicesEl = document.getElementById('choices');
+  choicesEl.innerHTML = '';
+  const labels = ['A', 'B', 'C'];
+  q.choices.forEach((choice, i) => {
+    const btn = document.createElement('button');
+    btn.className   = 'choice-btn';
+    btn.innerHTML   = `<b>${labels[i]}.</b> ${choice}`;
+    btn.onclick     = () => selectAnswer(i, btn);
+    choicesEl.appendChild(btn);
+  });
+
+  // progress bar
+  document.getElementById('progress-bar').style.width = (qIndex / questions.length * 100) + '%';
+
+  // animate card in
+  const card = document.getElementById('question-card');
+  card.style.animation = 'none';
+  void card.offsetWidth;
+  card.style.animation = 'cardIn 0.4s ease';
+}
+
+// ─── SELECT ANSWER ────────────────────────────────────
+function selectAnswer(idx, btn) {
+  if (answered) return;
+  answered = true;
+
+  const q       = questions[qIndex];
+  const allBtns = document.querySelectorAll('.choice-btn');
+  allBtns.forEach(b => b.disabled = true);
+
+  if (idx === q.answer) {
+    // correct
+    btn.classList.add('correct-flash');
+    setTimeout(() => {
+      qIndex++;
+      if (qIndex >= questions.length) {
+        document.getElementById('progress-bar').style.width = '100%';
+        setTimeout(() => document.getElementById('congrats-overlay').classList.add('show'), 600);
+      } else {
+        loadQuestion();
+      }
+    }, 800);
+
+  } else {
+    // wrong
+    btn.classList.add('wrong-flash');
+    loseLife();
+    setTimeout(() => {
+      if (lives > 0) loadQuestion();
+    }, 2400);
+  }
+}
+
+// ─── LIFE SYSTEM ─────────────────────────────────────
+function loseLife() {
+  if (lives <= 0) return;
+
+  const heart = document.getElementById('h' + lives);
+  heart.classList.add('shake');
+  setTimeout(() => { heart.classList.remove('shake'); heart.classList.add('lost'); }, 400);
+
+  lives--;
+  showWarning();
+
+  if (lives === 0) {
+    setTimeout(() => {
+      hideWarning();
+      document.getElementById('gameover-overlay').classList.add('show');
+    }, 2500);
+  }
+}
+
+function restartGame() {
+  // reset all
+  lives  = MAX_LIVES;
+  qIndex = 0;
+  document.getElementById('gameover-overlay').classList.remove('show');
+
+  // restore hearts
+  for (let i = 1; i <= MAX_LIVES; i++) {
+    const h = document.getElementById('h' + i);
+    h.classList.remove('lost','shake');
+  }
+
+  loadQuestion();
+}
+
+// ─── WARNING CHARACTER ────────────────────────────────
+const warningPairs = [
+  { img:'Jiro_normal.png',      cls:'wl', style:'jiro-style', text:'Incorrect. Look at the pattern again. Do not guess.' },
+  { img:'Ren_happy.png',        cls:'wr', style:'ren-style',  text:"I-it's okay… try to look at the sentence one more time… Maybe check \"will\" or \"because\"…" },
+];
+
+let warnTimeout = null;
+
+function showWarning() {
+  if (warnTimeout) clearTimeout(warnTimeout);
+
+  const pick = warningPairs[Math.floor(Math.random() * warningPairs.length)];
+  const wc   = document.getElementById('warning-char');
+  const wb   = document.getElementById('warning-bubble');
+
+  wc.src       = pick.img;
+  wc.className = pick.cls;
+  wb.textContent = pick.text;
+  wb.className   = 'warning-bubble ' + pick.style;
+
+  if (pick.cls === 'wl') {
+    wb.style.left   = '420px';
+    wb.style.right  = 'auto';
+    wb.style.bottom = '520px';
+  } else {
+    wb.style.right  = '420px';
+    wb.style.left   = 'auto';
+    wb.style.bottom = '520px';
+  }
+
+  wc.style.opacity   = '1';
+  wc.style.transform = 'translateY(0)';
+  wb.style.opacity   = '1';
+
+  warnTimeout = setTimeout(hideWarning, 2200);
+}
+
+function hideWarning() {
+  const wc = document.getElementById('warning-char');
+  const wb = document.getElementById('warning-bubble');
+  wc.style.opacity   = '0';
+  wc.style.transform = 'translateY(40px)';
+  wb.style.opacity   = '0';
+}
+</script>
+</body>
+</html>

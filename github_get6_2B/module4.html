@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Activity 6 - Speaking Practice</title>
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f6f8;
+    text-align: center;
+    padding: 10px;
+    min-height: 100vh;
+}
+
+#container {
+    width: 90%;
+    max-width: 700px;
+    margin: auto;
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+}
+
+img {
+    width: 40%;
+    max-width: 280px;
+    border-radius: 10px;
+    margin: 10px 0;
+}
+
+#timer {
+    font-size: 32px;
+    font-weight: bold;
+    margin: 10px;
+    color: #333;
+}
+
+.cue {
+    margin: 10px;
+    font-size: 18px;
+    color: #444;
+}
+
+button {
+    padding: 12px 20px;
+    margin: 8px 4px;
+    cursor: pointer;
+    border: none;
+    border-radius: 6px;
+    font-size: 15px;
+    font-weight: 600;
+    transition: transform 0.15s, box-shadow 0.15s;
+    min-width: 100px;
+}
+
+button:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+
+.listen { background: #339af0; color: white; }
+.answer { background: #ff6b6b; color: white; }
+.next { background: #51cf66; color: white; }
+
+#intro {
+    margin-bottom: 20px;
+}
+
+#intro h2 { font-size: 1.5rem; margin-bottom: 8px; }
+#intro p { font-size: 0.95rem; color: #555; margin-bottom: 6px; }
+
+/* ── MOBILE RESPONSIVE ── */
+@media (max-width: 768px) {
+    #container { width: 96%; padding: 16px; }
+    img { width: 55%; }
+    #timer { font-size: 28px; }
+    .cue { font-size: 16px; }
+    button { padding: 12px 16px; font-size: 14px; min-width: 90px; margin: 6px 3px; }
+    #intro h2 { font-size: 1.3rem; }
+    #intro p { font-size: 0.88rem; }
+}
+
+@media (max-width: 480px) {
+    body { padding: 6px; }
+    #container { width: 100%; padding: 14px 12px; border-radius: 8px; }
+    img { width: 70%; max-width: 220px; }
+    #timer { font-size: 24px; margin: 8px; }
+    .cue { font-size: 14px; margin: 8px; }
+    button { padding: 10px 14px; font-size: 13px; min-width: 80px; width: 100%; margin: 5px 0; display: block; }
+    #intro h2 { font-size: 1.15rem; }
+    #intro p { font-size: 0.82rem; }
+}
+</style>
+
+<base target="_blank">
+</head>
+
+<body>
+
+<div id="container">
+
+<div id="intro">
+<h2>🎤 Speaking Practice</h2>
+<p>Combine the ideas using the structure:</p>
+<p><b>It will ___ because ___</b></p>
+<p>Click "Listen" if you need help. Click "Answer" and speak.</p>
+</div>
+
+<h3 id="title"></h3>
+
+<img id="image" src="">
+
+<div class="cue" id="cue1"></div>
+<div class="cue" id="cue2"></div>
+
+<div id="timer">20</div>
+
+<button class="listen" onclick="playAudio()">🔊 Listen</button>
+<button class="answer" onclick="startAnswer()">🎤 Answer (+5s)</button>
+<button class="next" onclick="nextItem()">➡️ Next</button>
+
+</div>
+
+<script>
+
+const data = [
+{
+title: "Flying Car",
+img: "pic2B_1.jpg",
+cue1: "Save time",
+cue2: "Avoids traffic"
+},
+{
+title: "Smart Glasses",
+img: "pic2B_2.jpg",
+cue1: "Help people",
+cue2: "Show information"
+},
+{
+title: "Delivery Drone",
+img: "pic2B_3.jpg",
+cue1: "Deliver packages quickly",
+cue2: "Can fly"
+},
+{
+title: "AI Personal Assistant",
+img: "pic2B_4.jpg",
+cue1: "Organize tasks",
+cue2: "Is smart"
+},
+{
+title: "Smart Backpack",
+img: "pic2B_5.jpg",
+cue1: "Is useful",
+cue2: "Can charge devices"
+},
+{
+title: "Smart Mirror",
+img: "pic2B_6.jpg",
+cue1: "Help people",
+cue2: "Shows useful information"
+},
+{
+title: "Hologram Phone",
+img: "pic2B_7.jpg",
+cue1: "Improve communication",
+cue2: "Shows 3D images"
+},
+{
+title: "Self-driving Bus",
+img: "pic2B_8.jpg",
+cue1: "Is safer",
+cue2: "Uses AI"
+},
+{
+title: "Water Purifier Bottle",
+img: "pic2B_9.jpg",
+cue1: "Help people",
+cue2: "Provides clean water"
+},
+{
+title: "Exoskeleton Suit",
+img: "pic2B_10.jpg",
+cue1: "Helps workers",
+cue2: "Increases strength"
+}
+];
+
+let index = 0;
+let time = 20;
+let timer;
+
+function loadItem() {
+    let item = data[index];
+
+    document.getElementById("title").innerText = item.title;
+    document.getElementById("image").src = item.img;
+    document.getElementById("cue1").innerText = "• " + item.cue1;
+    document.getElementById("cue2").innerText = "• " + item.cue2;
+
+    resetTimer();
+}
+
+function resetTimer() {
+    clearInterval(timer);
+    time = 20;
+    document.getElementById("timer").innerText = time;
+
+    timer = setInterval(() => {
+        time--;
+        document.getElementById("timer").innerText = time;
+
+        if (time <= 0) {
+            nextItem();
+        }
+    }, 1000);
+}
+
+function startAnswer() {
+    time += 5;
+    document.getElementById("timer").innerText = time;
+}
+
+function nextItem() {
+    clearInterval(timer);
+    index++;
+
+    if (index >= data.length) {
+        document.getElementById("container").innerHTML = `
+            <h2>🎉 Great Job!</h2>
+            <p>You finished the speaking practice.</p>
+            <button class="next" onclick="window.location.href='module5.html'" style="padding: 15px 30px; font-size: 1.2rem;">
+                Continue to Module 5 ➡️
+            </button>
+        `;
+        return;
+    }
+
+    loadItem();
+}
+
+function playAudio() {
+    let audio = new Audio("audio/" + (index+1) + ".mp3");
+    audio.play();
+}
+
+loadItem();
+
+</script>
+
+</body>
+</html>

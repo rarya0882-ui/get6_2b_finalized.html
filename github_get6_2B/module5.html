@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Module 5 – Dialogue Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d1018;
+    --panel: #13172a;
+    --accent: #c8a96e;
+    --accent2: #6eb5c8;
+    --text: #e8e6df;
+    --dim: #7a7870;
+    --correct: #4caf7d;
+    --wrong: #e05a5a;
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Lato', sans-serif;
+    overflow: hidden;
+  }
+
+  /* ── STARFIELD BACKGROUND ── */
+  body::before {
+    content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+    background:
+      linear-gradient(160deg, #0a0d18 0%, #111528 55%, #181f38 100%);
+  }
+  body::after {
+    content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+    background:
+      radial-gradient(1px 1px at 12% 18%, rgba(255,255,255,0.35) 0%, transparent 100%),
+      radial-gradient(1px 1px at 68% 9%,  rgba(255,255,255,0.25) 0%, transparent 100%),
+      radial-gradient(1px 1px at 38% 28%, rgba(255,255,255,0.2)  0%, transparent 100%),
+      radial-gradient(1px 1px at 85% 20%, rgba(255,255,255,0.28) 0%, transparent 100%),
+      radial-gradient(1px 1px at 52% 14%, rgba(255,255,255,0.18) 0%, transparent 100%),
+      radial-gradient(ellipse at 50% 40%, rgba(200,169,110,0.04) 0%, transparent 60%);
+  }
+
+  /* ══════════════════════════════
+     PHASE 1 — VISUAL NOVEL
+  ══════════════════════════════ */
+  #phase1 {
+    position: relative; z-index:1;
+    width: 100vw; height: 100vh;
+    display: flex; flex-direction: column;
+  }
+
+  #char-jiro, #char-ren {
+    position: absolute;
+    bottom: 120px;
+    height: 70vh; width: auto;
+    object-fit: contain;
+    transition: opacity 0.5s ease, transform 0.5s ease;
+    pointer-events: none;
+    filter: drop-shadow(0 10px 30px rgba(0,0,0,0.7));
+  }
+  #char-jiro { left: 60px; }
+  #char-ren  { right: 60px; }
+  .char-hidden  { opacity:0 !important; transform:translateY(30px) !important; }
+  .char-visible { opacity:1 !important; transform:translateY(0) !important; }
+
+  #dialog-box {
+    position: absolute; bottom:0; left:0; right:0; height:185px;
+    background: linear-gradient(135deg, rgba(10,13,24,0.97) 0%, rgba(17,21,40,0.97) 100%);
+    border-top: 2px solid var(--accent);
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 18px 80px; z-index:10;
+    box-shadow: 0 -4px 40px rgba(0,0,0,0.8);
+  }
+  #dialog-box::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+  #speaker-name {
+    font-family: 'Cinzel', serif; font-size:1.05rem;
+    color: var(--accent); letter-spacing:0.15em; margin-bottom:8px;
+    text-shadow: 0 0 15px rgba(200,169,110,0.4);
+  }
+  #dialog-text { font-size:1.15rem; line-height:1.7; color:var(--text); }
+  #next-hint {
+    position:absolute; bottom:16px; right:30px;
+    font-size:0.78rem; color:var(--accent);
+    opacity:0; animation: blink 1.4s ease-in-out infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:0.2} 50%{opacity:1} }
+
+  /* ══════════════════════════════
+     PHASE 2 — ACTIVITY
+  ══════════════════════════════ */
+  #phase2 {
+    display: none;
+    position: relative; z-index:1;
+    width: 100vw; height: 100vh;
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  #act-jiro, #act-ren {
+    position: absolute;
+    bottom: 0;
+    height: 82vh; width: auto;
+    object-fit: contain;
+    pointer-events: none;
+    filter: drop-shadow(0 10px 30px rgba(0,0,0,0.7));
+    transition: opacity 0.4s ease, transform 0.4s ease;
+    opacity: 0; 
+  }
+  #act-jiro { left: 30px; }
+  #act-ren  { right: 30px; }
+  .act-visible { opacity: 1 !important; }
+
+  #game-col {
+    position: relative; z-index:2;
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 24px 280px;
+    gap: 16px;
+  }
+
+  #top-row {
+    width: 100%;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  #q-badge {
+    font-family:'Cinzel',serif; font-size:0.75rem;
+    color:var(--dim); letter-spacing:0.18em;
+  }
+  #progress-bar-wrap {
+    flex:1; height:5px; margin:0 20px;
+    background:rgba(255,255,255,0.07); border-radius:3px; overflow:hidden;
+  }
+  #progress-bar {
+    height:100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    width:0%; border-radius:3px; transition:width 0.5s ease;
+  }
+  #score-info { font-family:'Cinzel',serif; font-size:0.75rem; color:var(--dim); letter-spacing:0.1em; }
+
+  #dialogue-a-wrap {
+    width:100%;
+    background: rgba(110,181,200,0.07);
+    border: 1px solid rgba(110,181,200,0.2);
+    border-radius:12px; padding:16px 22px;
+    display:flex; align-items:flex-start; gap:12px;
+  }
+  #dialogue-a-label {
+    font-family:'Cinzel',serif; font-size:0.7rem;
+    color:var(--accent2); letter-spacing:0.15em;
+    white-space:nowrap; padding-top:3px;
+  }
+  #dialogue-a-text {
+    font-size:1.1rem; line-height:1.65; color:var(--text);
+  }
+
+  #structure-hint {
+    font-size:0.82rem; color:var(--dim);
+    width:100%; text-align:center;
+    letter-spacing:0.05em;
+  }
+  #structure-hint b { color:var(--accent); }
+
+  #bank-label {
+    font-family:'Cinzel',serif; font-size:0.72rem;
+    color:var(--dim); letter-spacing:0.18em; width:100%;
+  }
+  #word-bank {
+    width:100%; min-height:52px;
+    display:flex; flex-wrap:wrap; gap:8px;
+    padding:12px 16px;
+    background:rgba(0,0,0,0.2);
+    border:1px solid rgba(255,255,255,0.06);
+    border-radius:10px; justify-content:center;
+  }
+
+  .word-chip {
+    padding:8px 16px; border-radius:20px;
+    font-size:0.95rem; font-weight:600;
+    cursor:grab; user-select:none;
+    background:rgba(200,169,110,0.14);
+    color:var(--accent);
+    border:1px solid rgba(200,169,110,0.3);
+    transition:transform 0.15s, box-shadow 0.15s, opacity 0.2s;
+  }
+  .word-chip:hover { transform:translateY(-2px); box-shadow:0 4px 12px rgba(0,0,0,0.4); }
+  .word-chip.in-drop { opacity:0.25; pointer-events:none; }
+
+  #drop-label {
+    font-family:'Cinzel',serif; font-size:0.72rem;
+    color:var(--dim); letter-spacing:0.18em; width:100%;
+  }
+  #drop-area {
+    width:100%; min-height:56px;
+    display:flex; flex-wrap:wrap; gap:8px; align-items:center;
+    padding:12px 16px;
+    border:2px dashed rgba(200,169,110,0.25);
+    border-radius:10px;
+    background:rgba(200,169,110,0.03);
+    transition:border-color 0.2s, background 0.2s;
+  }
+  #drop-area.drag-over { border-color:var(--accent); background:rgba(200,169,110,0.07); }
+  #drop-area .placeholder { color:var(--dim); font-size:0.85rem; pointer-events:none; }
+
+  .drop-chip {
+    padding:7px 14px; border-radius:18px;
+    font-size:0.92rem; font-weight:600; cursor:pointer;
+    background:rgba(200,169,110,0.2); color:var(--accent);
+    border:1px solid rgba(200,169,110,0.38);
+    transition:opacity 0.2s, transform 0.15s;
+    position:relative;
+  }
+  .drop-chip::after {
+    content:'×'; position:absolute; top:-4px; right:-4px;
+    font-size:0.62rem; background:rgba(255,255,255,0.18);
+    border-radius:50%; width:14px; height:14px;
+    display:flex; align-items:center; justify-content:center;
+    line-height:14px; text-align:center;
+  }
+  .drop-chip:hover { opacity:0.8; transform:scale(0.97); }
+
+  #bottom-row {
+    width:100%; display:flex; align-items:center; justify-content:space-between; gap:16px;
+  }
+
+  #feedback-text {
+    flex:1; font-size:1rem; font-weight:700;
+    min-height:1.4em; transition:opacity 0.3s;
+  }
+  #feedback-text.correct { color:var(--correct); }
+  #feedback-text.wrong   { color:var(--wrong); }
+
+  #check-btn {
+    padding:12px 38px;
+    font-family:'Cinzel',serif; font-size:0.92rem;
+    letter-spacing:0.12em;
+    background:var(--accent); color:#0a0d18;
+    border:none; border-radius:8px; cursor:pointer;
+    transition:background 0.2s, transform 0.15s, box-shadow 0.2s;
+    box-shadow:0 4px 20px rgba(200,169,110,0.25);
+    white-space:nowrap;
+  }
+  #check-btn:hover { background:#dfc080; transform:translateY(-2px); box-shadow:0 6px 28px rgba(200,169,110,0.4); }
+
+  #char-bubble {
+    position:absolute; z-index:10;
+    background:rgba(10,13,24,0.96);
+    border-radius:14px; padding:13px 20px;
+    font-size:0.9rem; line-height:1.5;
+    max-width:220px;
+    opacity:0; transition:opacity 0.35s ease;
+    box-shadow:0 4px 20px rgba(0,0,0,0.5);
+    pointer-events: none;
+  }
+  #char-bubble.jiro-bubble { border:2px solid var(--accent);  color:var(--accent);  left:200px; bottom:320px; }
+  #char-bubble.ren-bubble  { border:2px solid var(--accent2); color:var(--accent2); right:200px; bottom:320px; }
+  #char-bubble.visible { opacity:1; }
+
+  #dismiss-layer {
+    display: none; position: fixed; inset: 0; z-index: 5; cursor: pointer;
+  }
+
+  #congrats-overlay {
+    display:none; position:fixed; inset:0;
+    background:rgba(0,0,0,0.85); z-index:200;
+    flex-direction:column; align-items:center; justify-content:center;
+  }
+  #congrats-overlay.show { display:flex; }
+  .congrats-box {
+    background:linear-gradient(135deg,#13172b,#0f2018);
+    border:2px solid var(--accent); border-radius:20px;
+    padding:50px 70px; text-align:center;
+    box-shadow:0 0 60px rgba(200,169,110,0.2);
+    animation:popIn 0.5s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes popIn { from{opacity:0;transform:scale(0.7)} to{opacity:1;transform:scale(1)} }
+  .congrats-box h1 {
+    font-family:'Cinzel',serif; font-size:2.2rem;
+    color:var(--accent); margin-bottom:14px;
+    text-shadow:0 0 30px rgba(200,169,110,0.4);
+  }
+  .congrats-box p { font-size:1rem; color:var(--dim); line-height:1.7; margin-bottom:28px; }
+  .continue-btn {
+    display:inline-block;
+    background:var(--accent); color:#0a0d18;
+    font-family:'Cinzel',serif; font-size:0.95rem;
+    letter-spacing:0.15em; padding:13px 38px;
+    border-radius:8px; border:none; cursor:pointer;
+    text-decoration:none;
+    transition:background 0.2s, transform 0.15s, box-shadow 0.2s;
+    box-shadow:0 4px 20px rgba(200,169,110,0.25);
+  }
+  .continue-btn:hover { background:#dfc080; transform:translateY(-2px); }
+
+  /* ── MOBILE RESPONSIVE ── */
+  @media (max-width: 768px) {
+    #char-jiro, #char-ren { height: 45vh; }
+    #char-jiro { left: 10px; }
+    #char-ren  { right: 10px; }
+    #dialog-box { padding: 14px 20px; height: 150px; }
+    #dialog-text { font-size: 0.95rem; line-height: 1.55; }
+    #speaker-name { font-size: 0.9rem; }
+
+    #act-jiro, #act-ren { height: 45vh; }
+    #act-jiro { left: 10px; }
+    #act-ren  { right: 10px; }
+
+    #game-col { padding: 16px 16px; gap: 10px; }
+    #top-row { flex-wrap: wrap; gap: 6px; }
+    #q-badge { font-size: 0.68rem; }
+    #score-info { font-size: 0.68rem; }
+    #progress-bar-wrap { margin: 0 10px; }
+
+    #dialogue-a-wrap { padding: 12px 14px; gap: 8px; }
+    #dialogue-a-label { font-size: 0.65rem; }
+    #dialogue-a-text { font-size: 0.95rem; }
+    #structure-hint { font-size: 0.75rem; }
+    #bank-label, #drop-label { font-size: 0.65rem; }
+
+    #word-bank { min-height: 45px; padding: 8px; gap: 6px; }
+    .word-chip { padding: 6px 12px; font-size: 0.85rem; }
+    #drop-area { min-height: 50px; padding: 10px 12px; gap: 6px; }
+    .drop-chip { padding: 6px 12px; font-size: 0.85rem; }
+    #check-btn { padding: 10px 28px; font-size: 0.85rem; }
+    #feedback-text { font-size: 0.9rem; }
+
+    #char-bubble { max-width: 180px; font-size: 0.8rem; padding: 10px 14px; }
+    #char-bubble.jiro-bubble { left: 100px; bottom: 200px; }
+    #char-bubble.ren-bubble  { right: 100px; bottom: 200px; }
+
+    .congrats-box { padding: 30px 24px; width: 90%; }
+    .congrats-box h1 { font-size: 1.5rem; }
+    .congrats-box p { font-size: 0.9rem; }
+    .continue-btn { padding: 12px 28px; font-size: 0.85rem; }
+  }
+
+  @media (max-width: 480px) {
+    #char-jiro, #char-ren { height: 35vh; opacity: 0.6; }
+    #dialog-box { height: 130px; padding: 12px 16px; }
+    #dialog-text { font-size: 0.85rem; }
+    #speaker-name { font-size: 0.8rem; }
+
+    #act-jiro, #act-ren { height: 35vh; opacity: 0.6; }
+    #game-col { padding: 12px 12px; }
+    #dialogue-a-text { font-size: 0.88rem; }
+    #structure-hint { font-size: 0.7rem; }
+    .word-chip { padding: 5px 10px; font-size: 0.78rem; }
+    .drop-chip { padding: 5px 10px; font-size: 0.78rem; }
+    #check-btn { padding: 10px 24px; font-size: 0.8rem; }
+
+    .congrats-box h1 { font-size: 1.25rem; }
+    .congrats-box p { font-size: 0.82rem; }
+  }
+
+</style>
+<base target="_blank">
+</head>
+<body>
+
+<audio id="bgm" src="exercise.mp3" loop></audio>
+<div id="dismiss-layer" onclick="handleDismissal()"></div>
+
+<div id="phase1">
+  <img id="char-jiro" class="char-hidden" src="Jiro_normal.png" alt="Jiro">
+  <img id="char-ren"  class="char-hidden" src="Ren_normal.png"  alt="Ren">
+  <div id="dialog-box">
+    <div id="speaker-name">—</div>
+    <div id="dialog-text"></div>
+    <div id="next-hint">▶ Click to continue</div>
+  </div>
+</div>
+
+<div id="phase2">
+  <img id="act-jiro" src="Jiro_normal.png" alt="Jiro">
+  <img id="act-ren"  src="Ren_happy.png"   alt="Ren">
+  <div id="char-bubble"></div>
+  <div id="game-col">
+    <div id="top-row">
+      <div id="q-badge">DIALOGUE 1 OF 10</div>
+      <div id="progress-bar-wrap"><div id="progress-bar"></div></div>
+      <div id="score-info">Score: 0 / 10</div>
+    </div>
+    <div id="dialogue-a-wrap">
+      <div id="dialogue-a-label">PERSON A</div>
+      <div id="dialogue-a-text"></div>
+    </div>
+    <div id="structure-hint">Build Person B's response using the structure: <b>I think // it // will be // ...</b></div>
+    <div id="bank-label">WORD BANK — drag or click segments to arrange</div>
+    <div id="word-bank"></div>
+    <div id="drop-label">YOUR ANSWER</div>
+    <div id="drop-area"><span class="placeholder">Arrange segments here…</span></div>
+    <div id="bottom-row">
+      <div id="feedback-text"></div>
+      <button id="check-btn" onclick="checkAnswer()">Check ✓</button>
+    </div>
+  </div>
+</div>
+
+<div id="congrats-overlay">
+  <div class="congrats-box">
+    <h1>🌟 Wonderful!</h1>
+    <p>Great job! You completed the dialogue practice.<br>You've mastered prediction and reason syntax!</p>
+    <a href="module6.html" class="continue-btn">Continue to Module 6 →</a>
+  </div>
+</div>
+
+<script>
+// ─── UPDATED GRANULAR CHUNKS ──────────────────────────
+const items = [
+  { a:"This invention is amazing!",
+    b:["I think", "it", "will be", "useful", "because", "it", "helps", "people."] },
+  { a:"Do you like this invention?",
+    b:["Yes,", "I think", "it", "will be", "helpful", "because", "it", "is", "smart."] },
+  { a:"What do you think about it?",
+    b:["I think", "it", "will be", "popular", "because", "it", "is", "useful."] },
+  { a:"Will people use this invention?",
+    b:["Yes,", "they", "will", "use", "it", "because", "it", "is", "useful."] },
+  { a:"Is this invention good?",
+    b:["Yes,", "it", "will be", "good", "because", "it", "helps", "people."] },
+  { a:"Do you think this is important?",
+    b:["Yes,", "it", "will be", "important", "because", "it", "saves", "time."] },
+  { a:"Is this invention interesting?",
+    b:["Yes,", "it", "will be", "interesting", "because", "it", "is", "modern."] },
+  { a:"I'm not sure about this invention.",
+    b:["I think", "it", "will be", "useful", "because", "it", "helps", "people."] },
+  { a:"This invention looks expensive.",
+    b:["Maybe,", "but", "it", "will be", "useful", "because", "it", "saves", "time."] },
+  { a:"Do you think people will like this?",
+    b:["Yes,", "they", "will", "like", "it", "because", "it", "is", "helpful."] },
+];
+
+const feedbackCorrect = [
+  { char:'ren',  img:'Ren_happy.png',   text:"Y-you did it…! That's correct…!" },
+  { char:'jiro', img:'Jiro_happy.png',  text:"Correct. The structure is perfect." },
+];
+const feedbackWrong = [
+  { char:'ren',  img:'Ren_dissapointed.png', text:"M-maybe try again… look at the chunks carefully…" },
+  { char:'jiro', img:'Jiro_serious.png',      text:"Incorrect. Follow the grammar pattern." },
+];
+
+let qIndex    = 0;
+let score     = 0;
+let dropOrder = [];
+let shuffled  = [];
+let isShowingFeedback = false;
+let lastResultCorrect = false;
+
+let dialogIdx   = 0;
+let isAnimating = false;
+const charJiroVN = document.getElementById('char-jiro');
+const charRenVN  = document.getElementById('char-ren');
+const speakerEl  = document.getElementById('speaker-name');
+const textEl     = document.getElementById('dialog-text');
+const nextHint   = document.getElementById('next-hint');
+const bgm        = document.getElementById('bgm');
+
+function showDialog(idx) {
+  if (idx >= dialogs.length) { startActivity(); return; }
+  const d = dialogs[idx];
+  isAnimating = true;
+  const active = d.side === 'left' ? charJiroVN : charRenVN;
+  const other  = d.side === 'left' ? charRenVN  : charJiroVN;
+  other.className  = 'char-hidden';
+  active.src       = d.img;
+  active.className = 'char-visible';
+  speakerEl.textContent = d.speaker;
+  textEl.innerHTML = d.text;
+  nextHint.style.opacity = '0';
+  setTimeout(() => { nextHint.style.opacity = ''; isAnimating = false; }, 600);
+}
+
+const dialogs = [
+  { speaker:'Jiro', img:'Jiro_normal.png', side:'left', text:"Sentence building is about logic.<br>Use these segments to build a correct response." },
+  { speaker:'Ren',  img:'Ren_normal.png',  side:'right', text:'A-arrange the small pieces into a sentence...<br>then click Check.' },
+  { speaker:'Jiro', img:'Jiro_happy.png',  side:'left', text:'If you fail, you must re-attempt the same question.<br>Precision is key.' },
+];
+
+function advance() {
+  if (isAnimating) return;
+  dialogIdx++;
+  showDialog(dialogIdx);
+}
+
+document.getElementById('phase1').addEventListener('click', advance);
+
+document.addEventListener('click', function startBGM() {
+  bgm.volume = 0.4;
+  bgm.play().catch(()=>{});
+  document.removeEventListener('click', startBGM);
+}, { once: true });
+
+setTimeout(() => showDialog(0), 300);
+
+function startActivity() {
+  charJiroVN.className = 'char-hidden';
+  charRenVN.className  = 'char-hidden';
+  setTimeout(() => {
+    document.getElementById('phase1').style.display = 'none';
+    document.getElementById('phase2').style.display = 'flex';
+    loadQuestion();
+  }, 600);
+}
+
+function loadQuestion() {
+  dropOrder = [];
+  shuffled  = shuffle([...items[qIndex].b]);
+  document.getElementById('q-badge').textContent    = `DIALOGUE ${qIndex+1} OF ${items.length}`;
+  document.getElementById('score-info').textContent = `Score: ${score} / ${items.length}`;
+  document.getElementById('progress-bar').style.width = (qIndex / items.length * 100) + '%';
+  document.getElementById('dialogue-a-text').textContent = items[qIndex].a;
+  document.getElementById('feedback-text').textContent   = '';
+  document.getElementById('feedback-text').className     = '';
+  renderWordBank();
+  renderDropArea();
+}
+
+function renderWordBank() {
+  const bank = document.getElementById('word-bank');
+  bank.innerHTML = '';
+  shuffled.forEach((word, i) => {
+    const chip = document.createElement('div');
+    chip.className   = 'word-chip' + (dropOrder.includes(i) ? ' in-drop' : '');
+    chip.textContent = word;
+    chip.dataset.idx = i;
+    chip.setAttribute('draggable', 'true');
+    chip.addEventListener('dragstart', e => { e.dataTransfer.setData('text/plain', i); });
+    chip.addEventListener('click', () => addWord(i));
+    bank.appendChild(chip);
+  });
+}
+
+function renderDropArea() {
+  const area = document.getElementById('drop-area');
+  area.innerHTML = '';
+  if (dropOrder.length === 0) {
+    area.innerHTML = '<span class="placeholder">Arrange segments here…</span>';
+    return;
+  }
+  dropOrder.forEach((idx, pos) => {
+    const chip = document.createElement('div');
+    chip.className   = 'drop-chip';
+    chip.textContent = shuffled[idx];
+    chip.addEventListener('click', () => removeWord(pos));
+    area.appendChild(chip);
+  });
+}
+
+function addWord(idx) {
+  if (isShowingFeedback || dropOrder.includes(idx)) return;
+  dropOrder.push(idx);
+  renderWordBank();
+  renderDropArea();
+}
+
+function removeWord(pos) {
+  if (isShowingFeedback) return;
+  dropOrder.splice(pos, 1);
+  renderWordBank();
+  renderDropArea();
+}
+
+function checkAnswer() {
+  if (isShowingFeedback || dropOrder.length === 0) return;
+  const userArr    = dropOrder.map(i => shuffled[i]);
+  const correctArr = items[qIndex].b;
+  const fb         = document.getElementById('feedback-text');
+  if (JSON.stringify(userArr) === JSON.stringify(correctArr)) {
+    lastResultCorrect = true;
+    score++;
+    fb.textContent = '✅ Correct!';
+    fb.className   = 'correct';
+    showFeedback(feedbackCorrect);
+  } else {
+    lastResultCorrect = false;
+    fb.textContent = '❌ Try again — check the grammar order.';
+    fb.className   = 'wrong';
+    showFeedback(feedbackWrong);
+  }
+}
+
+function showFeedback(pool) {
+  isShowingFeedback = true;
+  document.getElementById('dismiss-layer').style.display = 'block';
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  const bubble = document.getElementById('char-bubble');
+  const jiro   = document.getElementById('act-jiro');
+  const ren    = document.getElementById('act-ren');
+  bubble.textContent = pick.text;
+  bubble.className   = pick.char === 'jiro' ? 'jiro-bubble' : 'ren-bubble';
+  if (pick.char === 'jiro') {
+    jiro.src = pick.img;
+    jiro.classList.add('act-visible');
+    ren.classList.remove('act-visible');
+  } else {
+    ren.src = pick.img;
+    ren.classList.add('act-visible');
+    jiro.classList.remove('act-visible');
+  }
+  bubble.classList.add('visible');
+}
+
+function handleDismissal() {
+  if (!isShowingFeedback) return;
+  document.getElementById('char-bubble').classList.remove('visible');
+  document.getElementById('act-jiro').classList.remove('act-visible');
+  document.getElementById('act-ren').classList.remove('act-visible');
+  document.getElementById('dismiss-layer').style.display = 'none';
+  isShowingFeedback = false;
+  if (lastResultCorrect) {
+    qIndex++;
+    if (qIndex >= items.length) {
+      document.getElementById('progress-bar').style.width = '100%';
+      document.getElementById('congrats-overlay').classList.add('show');
+    } else {
+      loadQuestion();
+    }
+  } else {
+    loadQuestion();
+  }
+}
+
+document.addEventListener('keydown', () => {
+  if (isShowingFeedback) handleDismissal();
+});
+
+const dArea = document.getElementById('drop-area');
+dArea.addEventListener('dragover', e => e.preventDefault());
+dArea.addEventListener('drop', e => {
+  e.preventDefault();
+  const idx = parseInt(e.dataTransfer.getData('text/plain'));
+  if (!isNaN(idx)) addWord(idx);
+});
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+</script>
+</body>
+</html>

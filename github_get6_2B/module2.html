@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Module 2 – Grammar & Practice</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1120;
+    --panel: #161b30;
+    --panel2: #1c2240;
+    --accent: #7de8c0;
+    --accent2: #e87d9a;
+    --text: #e8e6df;
+    --dim: #8a8780;
+    --pred-col: #a8d8f0;
+    --reason-col: #f0b8a8;
+    --correct: #4caf7d;
+    --wrong: #e05a5a;
+    --shadow: 0 8px 32px rgba(0,0,0,0.6);
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Lato', sans-serif;
+    overflow: hidden;
+  }
+
+  /* ══ PHASE 1: GRAMMAR TABLE + DIALOG ══ */
+  #phase1 {
+    width: 100vw; height: 100vh;
+    position: relative;
+    background: linear-gradient(160deg, #0b0e1e 0%, #131930 55%, #1a2240 100%);
+    display: flex; flex-direction: column;
+  }
+
+  #phase1::before {
+    content:'';
+    position:absolute; inset:0;
+    background: radial-gradient(ellipse at 20% 20%, rgba(125,232,192,0.04) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(232,125,154,0.04) 0%, transparent 50%);
+    pointer-events:none;
+  }
+
+  /* grammar table at top */
+  #grammar-area {
+    position: absolute;
+    top: 30px; left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    z-index: 5;
+    animation: fadeSlideDown 0.8s ease forwards;
+  }
+
+  @keyframes fadeSlideDown { from{opacity:0;transform:translateX(-50%) translateY(-20px)} to{opacity:1;transform:translateX(-50%) translateY(0)} }
+
+  #grammar-title {
+    font-family: 'Cinzel', serif;
+    font-size: 0.85rem;
+    color: var(--accent);
+    letter-spacing: 0.22em;
+    text-align: center;
+    margin-bottom: 12px;
+  }
+
+  #grammar-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 8px;
+  }
+
+  .g-header {
+    font-family: 'Cinzel', serif;
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    padding: 10px 18px;
+    border-radius: 7px;
+    text-align: center;
+  }
+  .g-header.pred { background: rgba(168,216,240,0.12); color: var(--pred-col); border: 1px solid rgba(168,216,240,0.3); }
+  .g-header.reas { background: rgba(240,184,168,0.1); color: var(--reason-col); border: 1px solid rgba(240,184,168,0.3); }
+
+  .g-formula {
+    padding: 8px 18px;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-align: center;
+    letter-spacing: 0.05em;
+  }
+  .g-formula.pred { background: rgba(168,216,240,0.07); color: var(--pred-col); }
+  .g-formula.reas { background: rgba(240,184,168,0.07); color: var(--reason-col); }
+
+  .g-examples {
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 0.76rem;
+    line-height: 1.7;
+    vertical-align: top;
+  }
+  .g-examples.pred { background: rgba(168,216,240,0.05); color: rgba(168,216,240,0.85); }
+  .g-examples.reas { background: rgba(240,184,168,0.05); color: rgba(240,184,168,0.85); }
+  .g-examples li { list-style: none; padding: 2px 0; }
+  .g-examples li::before { content:'▸ '; opacity:0.6; }
+
+  /* characters */
+  #char-jiro, #char-ren {
+    position: absolute;
+    bottom: 100px;
+    height: 45vh;
+    width: auto;
+    object-fit: contain;
+    transition: opacity 0.5s ease, transform 0.5s ease;
+    pointer-events: none;
+    filter: drop-shadow(0 10px 30px rgba(0,0,0,0.7));
+  }
+  #char-jiro { left: 40px; }
+  #char-ren  { right: 40px; }
+  .char-hidden  { opacity: 0 !important; transform: translateY(30px) !important; }
+  .char-visible { opacity: 1 !important; transform: translateY(0) !important; }
+
+  /* dialog box */
+  #dialog-box {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 185px;
+    background: linear-gradient(135deg, rgba(11,14,30,0.97) 0%, rgba(19,25,48,0.97) 100%);
+    border-top: 2px solid var(--accent);
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 18px 80px;
+    z-index: 10;
+    box-shadow: 0 -4px 40px rgba(0,0,0,0.8);
+  }
+  #dialog-box::before {
+    content:'';
+    position:absolute; top:0; left:0; right:0; height:2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+  #speaker-name {
+    font-family: 'Cinzel', serif;
+    font-size: 1.05rem;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    margin-bottom: 8px;
+    text-shadow: 0 0 15px rgba(125,232,192,0.4);
+  }
+  #dialog-text { font-size: 1.15rem; line-height: 1.7; color: var(--text); }
+  #next-hint {
+    position: absolute; bottom: 16px; right: 30px;
+    font-size: 0.78rem; color: var(--accent);
+    opacity: 0; animation: blink 1.4s ease-in-out infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:0.2} 50%{opacity:1} }
+
+  /* ══ PHASE 2: SENTENCE BUILDING ══ */
+  #phase2 {
+    display: none;
+    width: 100vw; height: 100vh;
+    background: linear-gradient(160deg, #0b0e1e 0%, #131930 100%);
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 30px 60px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  #phase2::before {
+    content:'';
+    position:absolute; inset:0;
+    background: radial-gradient(ellipse at 50% 30%, rgba(125,232,192,0.05) 0%, transparent 60%);
+    pointer-events:none;
+  }
+
+  #p2-header {
+    text-align: center;
+    margin-bottom: 20px;
+    position: relative; z-index:1;
+  }
+  #p2-header h2 {
+    font-family: 'Cinzel', serif;
+    font-size: 1.4rem;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    margin-bottom: 6px;
+  }
+  #p2-header p { font-size: 0.9rem; color: var(--dim); }
+
+  #mode-badge {
+    display: inline-block;
+    font-family: 'Cinzel', serif;
+    font-size: 0.8rem;
+    letter-spacing: 0.15em;
+    padding: 5px 18px;
+    border-radius: 20px;
+    margin-bottom: 10px;
+    transition: background 0.4s, color 0.4s, border 0.4s;
+  }
+  #mode-badge.pred { background: rgba(168,216,240,0.12); color: var(--pred-col); border: 1px solid rgba(168,216,240,0.35); }
+  #mode-badge.reas { background: rgba(240,184,168,0.12); color: var(--reason-col); border: 1px solid rgba(240,184,168,0.35); }
+
+  #progress-bar-wrap {
+    width: 60%;
+    height: 6px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 3px;
+    margin: 0 auto 20px;
+    overflow: hidden;
+    position: relative; z-index:1;
+  }
+  #progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    width: 0%;
+    border-radius: 3px;
+    transition: width 0.5s ease;
+  }
+
+  #game-box {
+    width: 75%;
+    background: rgba(22,27,48,0.8);
+    border: 1px solid rgba(125,232,192,0.15);
+    border-radius: 16px;
+    padding: 28px 36px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.5);
+    position: relative; z-index:1;
+  }
+
+  #instruction-text {
+    font-size: 0.88rem;
+    color: var(--dim);
+    margin-bottom: 18px;
+    text-align: center;
+  }
+
+  /* word bank */
+  #word-bank {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 55px;
+    padding: 12px;
+    background: rgba(0,0,0,0.2);
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.06);
+    margin-bottom: 18px;
+    justify-content: center;
+  }
+
+  .word-chip {
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 0.95rem;
+    cursor: grab;
+    user-select: none;
+    transition: transform 0.15s, box-shadow 0.15s, opacity 0.2s;
+    font-weight: 600;
+  }
+  .word-chip:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+  .word-chip:active { cursor: grabbing; }
+  .word-chip.pred-chip { background: rgba(168,216,240,0.18); color: var(--pred-col); border: 1px solid rgba(168,216,240,0.3); }
+  .word-chip.reas-chip { background: rgba(240,184,168,0.18); color: var(--reason-col); border: 1px solid rgba(240,184,168,0.3); }
+  .word-chip.in-drop { opacity: 0.3; pointer-events: none; }
+
+  /* drop zone sentence builder */
+  #drop-area {
+    min-height: 60px;
+    padding: 12px 16px;
+    border: 2px dashed rgba(125,232,192,0.25);
+    border-radius: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 18px;
+    background: rgba(125,232,192,0.03);
+    transition: border-color 0.2s, background 0.2s;
+  }
+  #drop-area.drag-over { border-color: var(--accent); background: rgba(125,232,192,0.07); }
+  #drop-area .placeholder { color: var(--dim); font-size: 0.85rem; pointer-events:none; }
+
+  .drop-chip {
+    padding: 7px 14px;
+    border-radius: 18px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.15s;
+    position: relative;
+  }
+  .drop-chip::after { content:'×'; position:absolute; top:-4px; right:-4px; font-size:0.65rem; background:rgba(255,255,255,0.2); border-radius:50%; width:14px; height:14px; display:flex; align-items:center; justify-content:center; line-height:14px; text-align:center; }
+  .drop-chip:hover { opacity:0.8; transform:scale(0.97); }
+  .drop-chip.pred-chip { background: rgba(168,216,240,0.22); color: var(--pred-col); border: 1px solid rgba(168,216,240,0.4); }
+  .drop-chip.reas-chip { background: rgba(240,184,168,0.22); color: var(--reason-col); border: 1px solid rgba(240,184,168,0.4); }
+
+  #check-btn {
+    display: block;
+    margin: 0 auto;
+    padding: 12px 48px;
+    font-family: 'Cinzel', serif;
+    font-size: 0.92rem;
+    letter-spacing: 0.12em;
+    background: var(--accent);
+    color: #0b0e1e;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+    box-shadow: 0 4px 20px rgba(125,232,192,0.25);
+  }
+  #check-btn:hover { background: #9df0d0; transform: translateY(-2px); box-shadow: 0 6px 28px rgba(125,232,192,0.4); }
+
+  #feedback-text {
+    text-align: center;
+    min-height: 1.5em;
+    margin-top: 14px;
+    font-size: 1rem;
+    font-weight: 700;
+    transition: opacity 0.3s;
+  }
+  #feedback-text.correct { color: var(--correct); }
+  #feedback-text.wrong   { color: var(--wrong); }
+
+  /* warning overlay */
+  #warning-overlay {
+    position: fixed; inset:0; z-index:100; pointer-events:none;
+  }
+  #warning-char {
+    position:absolute; bottom:0;
+    height:65vh; width:auto; object-fit:contain;
+    opacity:0; transition: opacity 0.4s ease, transform 0.4s ease;
+    transform: translateY(40px);
+    filter: drop-shadow(0 10px 30px rgba(0,0,0,0.8));
+  }
+  #warning-char.wl { left:60px; }
+  #warning-char.wr { right:60px; }
+  #warning-bubble {
+    position:absolute; bottom:220px;
+    background: rgba(11,14,30,0.97);
+    border: 2px solid var(--wrong);
+    border-radius:14px; padding:14px 22px;
+    font-family:'Cinzel',serif; font-size:0.95rem;
+    color: var(--wrong); max-width:280px;
+    opacity:0; transition:opacity 0.4s ease;
+    box-shadow: 0 4px 20px rgba(224,90,90,0.3);
+  }
+
+  /* congrats */
+  #congrats-overlay {
+    display:none; position:fixed; inset:0;
+    background:rgba(0,0,0,0.85); z-index:200;
+    flex-direction:column; align-items:center; justify-content:center;
+  }
+  #congrats-overlay.show { display:flex; }
+  .congrats-box {
+    background: linear-gradient(135deg, #13172b, #1a2040);
+    border: 2px solid var(--accent);
+    border-radius:20px; padding:50px 70px;
+    text-align:center;
+    box-shadow: 0 0 60px rgba(125,232,192,0.2);
+    animation: popIn 0.5s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes popIn { from{opacity:0;transform:scale(0.7)} to{opacity:1;transform:scale(1)} }
+  .congrats-box h1 { font-family:'Cinzel',serif; font-size:2.2rem; color:var(--accent); margin-bottom:14px; text-shadow:0 0 30px rgba(125,232,192,0.4); }
+  .congrats-box p { font-size:1rem; color:var(--dim); line-height:1.7; margin-bottom:28px; }
+  .continue-btn {
+    display:inline-block;
+    background:var(--accent); color:#0b0e1e;
+    font-family:'Cinzel',serif; font-size:0.95rem;
+    letter-spacing:0.15em; padding:13px 38px;
+    border-radius:8px; border:none; cursor:pointer;
+    text-decoration:none;
+    transition:background 0.2s,transform 0.15s,box-shadow 0.2s;
+    box-shadow:0 4px 20px rgba(125,232,192,0.25);
+  }
+  .continue-btn:hover { background:#9df0d0; transform:translateY(-2px); box-shadow:0 6px 28px rgba(125,232,192,0.4); }
+
+  /* ── MOBILE RESPONSIVE ── */
+  @media (max-width: 768px) {
+    #char-jiro, #char-ren { height: 30vh; }
+    #char-jiro { left: 10px; }
+    #char-ren  { right: 10px; }
+    #dialog-box { padding: 14px 20px; height: 150px; }
+    #dialog-text { font-size: 0.95rem; line-height: 1.55; }
+    #speaker-name { font-size: 0.9rem; }
+
+    #grammar-area { top: 10px; width: 96%; }
+    #grammar-title { font-size: 0.72rem; }
+    .g-header { font-size: 0.68rem; padding: 8px 10px; }
+    .g-formula { font-size: 0.72rem; padding: 6px 10px; }
+    .g-examples { font-size: 0.68rem; padding: 6px 10px; }
+
+    #phase2 { padding: 16px 16px; }
+    #p2-header h2 { font-size: 1.1rem; }
+    #p2-header p { font-size: 0.82rem; }
+    #game-box { width: 96%; padding: 18px 20px; }
+    #word-bank { min-height: 45px; padding: 8px; gap: 6px; }
+    .word-chip { padding: 6px 12px; font-size: 0.85rem; }
+    #drop-area { min-height: 50px; padding: 10px 12px; gap: 6px; }
+    .drop-chip { padding: 6px 12px; font-size: 0.85rem; }
+    #check-btn { padding: 10px 36px; font-size: 0.85rem; }
+    #progress-bar-wrap { width: 80%; }
+
+    #warning-char { height: 45vh; }
+    #warning-char.wl { left: 10px; }
+    #warning-char.wr { right: 10px; }
+    #warning-bubble { max-width: 220px; font-size: 0.85rem; padding: 12px 16px; bottom: 180px !important; left: 100px !important; right: auto !important; }
+
+    .congrats-box { padding: 30px 24px; width: 90%; }
+    .congrats-box h1 { font-size: 1.6rem; }
+    .congrats-box p { font-size: 0.95rem; }
+    .continue-btn { padding: 12px 28px; font-size: 0.85rem; }
+  }
+
+  @media (max-width: 480px) {
+    #char-jiro, #char-ren { height: 25vh; opacity: 0.6; }
+    #dialog-box { height: 130px; padding: 12px 16px; }
+    #dialog-text { font-size: 0.85rem; }
+    #speaker-name { font-size: 0.8rem; }
+
+    .g-header { font-size: 0.62rem; padding: 6px 8px; }
+    .g-formula { font-size: 0.65rem; }
+    .g-examples { font-size: 0.62rem; }
+
+    #p2-header h2 { font-size: 0.95rem; }
+    .word-chip { padding: 5px 10px; font-size: 0.78rem; }
+    .drop-chip { padding: 5px 10px; font-size: 0.78rem; }
+    #instruction-text { font-size: 0.78rem; }
+
+    .congrats-box h1 { font-size: 1.3rem; }
+    .congrats-box p { font-size: 0.85rem; }
+  }
+
+</style>
+<base target="_blank">
+</head>
+<body>
+
+<audio id="bgm" src="trust.mp3" loop></audio>
+
+<!-- ══ PHASE 1: GRAMMAR TABLE + DIALOG ══ -->
+<div id="phase1">
+
+  <!-- Grammar Table -->
+  <div id="grammar-area">
+    <div id="grammar-title">◈ GRAMMAR REFERENCE ◈</div>
+    <table id="grammar-table">
+      <thead>
+        <tr>
+          <th class="g-header pred">Simple Future Tense — Predictions</th>
+          <th class="g-header reas">Adverbial Clause of Reason</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="g-formula pred">Subject + <b>will</b> + base form of the verb</td>
+          <td class="g-formula reas"><b>Because / Since</b> + subject + verb + object</td>
+        </tr>
+        <tr>
+          <td class="g-examples pred">
+            <ul>
+              <li>only the rich will be able to afford it.</li>
+              <li>So, it won't be a hot item here.</li>
+              <li>Maybe, but we're not going to focus on that.</li>
+              <li>I think it will probably replace some jobs like a bell boy at a hotel.</li>
+              <li>But, it will probably replace some manufacturing jobs.</li>
+            </ul>
+          </td>
+          <td class="g-examples reas">
+            <ul>
+              <li>because it can check on family members or pets at home.</li>
+              <li>since it is not going to be cheap.</li>
+              <li>because the robot can be a useful friend.</li>
+              <li>because this robot can't carry a guest's luggage.</li>
+            </ul>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Characters -->
+  <img id="char-jiro" class="char-hidden" src="Jiro_normal.png" alt="Jiro">
+  <img id="char-ren"  class="char-hidden" src="Ren_normal.png"  alt="Ren">
+
+  <!-- Dialog Box -->
+  <div id="dialog-box">
+    <div id="speaker-name">—</div>
+    <div id="dialog-text"></div>
+    <div id="next-hint">▶ Click to continue</div>
+  </div>
+</div>
+
+<!-- ══ PHASE 2: SENTENCE BUILDING ══ -->
+<div id="phase2">
+  <div id="p2-header">
+    <div id="mode-badge" class="pred">PREDICTION MODE</div>
+    <h2>🔨 Build the Sentence</h2>
+    <p>Drag the words into the correct order to form a complete sentence.</p>
+  </div>
+  <div id="progress-bar-wrap"><div id="progress-bar"></div></div>
+
+  <div id="game-box">
+    <div id="instruction-text">Arrange the words below in the correct order.</div>
+
+    <div id="word-bank"></div>
+
+    <div id="drop-area">
+      <span class="placeholder">Drop words here to build the sentence…</span>
+    </div>
+
+    <button id="check-btn" onclick="checkAnswer()">Check ✓</button>
+    <div id="feedback-text"></div>
+  </div>
+</div>
+
+<!-- Warning overlay -->
+<div id="warning-overlay">
+  <img id="warning-char" src="" alt="">
+  <div id="warning-bubble"></div>
+</div>
+
+<!-- Congrats -->
+<div id="congrats-overlay">
+  <div class="congrats-box">
+    <h1>🌟 Outstanding!</h1>
+    <p>You've built every sentence correctly.<br>You understand predictions and reasons — keep it up!</p>
+    <a href="module3.html" class="continue-btn">Continue to Module 3 →</a>
+  </div>
+</div>
+
+<script>
+// ─── DIALOGS ─────────────────────────────────────────
+const dialogs = [
+  { speaker:'Jiro', img:'Jiro_normal.png', side:'left',
+    text:"You've already sorted the sentences.<br>Now… observe them more carefully." },
+  { speaker:'Ren',  img:'Ren_normal.png',  side:'right',
+    text:'U-um… some sentences talk about the future…' },
+  { speaker:'Jiro', img:'Jiro_serious.png', side:'left',
+    text:'Correct. Those are called predictions.<br>Look at their structure.' },
+  { speaker:'Ren',  img:'Ren_normal.png',  side:'right',
+    text:'They all have… <b>"will"</b>…' },
+  { speaker:'Jiro', img:'Jiro_serious.png', side:'left',
+    text:'Exactly.<br>A prediction follows this pattern:<br>👉 <b>Subject + will + base verb</b>' },
+  { speaker:'Ren',  img:'Ren_normal.png',  side:'right',
+    text:'L-like… <i>"It will be useful…"</i>' },
+  { speaker:'Jiro', img:'Jiro_normal.png', side:'left',
+    text:'Acceptable example.' },
+  { speaker:'Ren',  img:'Ren_serious.png', side:'right',
+    text:'A-and… the other sentences… They explain why something happens…' },
+  { speaker:'Jiro', img:'Jiro_serious.png', side:'left',
+    text:'Those are reasons.' },
+  { speaker:'Ren',  img:'Ren_normal.png',  side:'right',
+    text:'They start with… <b>because</b> or <b>since</b>…' },
+  { speaker:'Jiro', img:'Jiro_normal.png', side:'left',
+    text:'Yes.<br>A reason follows this pattern:<br>👉 <b>Because / Since + subject + verb</b>' },
+  { speaker:'Ren',  img:'Ren_serious.png', side:'right',
+    text:'Like… <i>"Because it is useful…"</i>' },
+  { speaker:'Jiro', img:'Jiro_normal.png', side:'left',
+    text:'Correct.' },
+  { speaker:'Jiro', img:'Jiro_happy.png',  side:'left',
+    text:'Now, you will build these sentences yourself.<br>Do not rely on guessing. Follow the pattern.' },
+  { speaker:'Ren',  img:'Ren_happy.png',  side:'right',
+    text:'If you look carefully… you will see it becomes easier…' },
+  { speaker:'Jiro', img:'Jiro_happy.png',  side:'left',
+    text:'Begin.' },
+];
+
+// ─── SENTENCE DATA ────────────────────────────────────
+const predictionSet = [
+  ['It','will','be','popular'],
+  ['This robot','will','help','people'],
+  ['People','will','use','it'],
+  ['It','will','become','famous'],
+  ['The invention','will','change','life'],
+  ['Students','will','like','it'],
+  ['It','will','save','time'],
+  ['This device','will','improve','learning'],
+  ['People','will','buy','it'],
+  ['It','will','be','useful'],
+];
+const reasonSet = [
+  ['Because','it','is','useful'],
+  ['Since','it','helps','people'],
+  ['Because','it','has','sensors'],
+  ['Since','it','is','easy to use'],
+  ['Because','it','saves','time'],
+  ['Since','it','is','cheap'],
+  ['Because','it','is','fast'],
+  ['Since','it','is','smart'],
+  ['Because','it','is','modern'],
+  ['Since','it','is','helpful'],
+];
+
+const warningMessages = ['That is not right.','Try again.','Not quite right.','You should try again.'];
+const warningChars = [
+  { img:'Jiro_disappointed.png', cls:'wl' },
+  { img:'Jiro_suprised.png',     cls:'wl' },
+  { img:'Ren_dissapointed.png',  cls:'wr' },
+  { img:'Ren_suprised.png',      cls:'wr' },
+];
+
+// ─── DIALOG ENGINE ────────────────────────────────────
+let dialogIdx = 0;
+let isAnimating = false;
+const charJiro  = document.getElementById('char-jiro');
+const charRen   = document.getElementById('char-ren');
+const speakerEl = document.getElementById('speaker-name');
+const textEl    = document.getElementById('dialog-text');
+const nextHint  = document.getElementById('next-hint');
+const bgm       = document.getElementById('bgm');
+
+function showDialog(idx) {
+  if (idx >= dialogs.length) { startPhase2(); return; }
+  const d = dialogs[idx];
+  isAnimating = true;
+  const active = d.side === 'left' ? charJiro : charRen;
+  const other  = d.side === 'left' ? charRen  : charJiro;
+  other.className  = 'char-hidden';
+  active.src       = d.img;
+  active.className = 'char-visible';
+  speakerEl.textContent = d.speaker;
+  textEl.innerHTML = d.text;
+  nextHint.style.opacity = '0';
+  setTimeout(() => { nextHint.style.opacity=''; isAnimating=false; }, 600);
+}
+
+function advance() {
+  if (isAnimating) return;
+  dialogIdx++;
+  showDialog(dialogIdx);
+}
+
+document.getElementById('phase1').addEventListener('click', advance);
+document.addEventListener('keydown', e => {
+  if (document.getElementById('phase1').style.display !== 'none') advance();
+});
+
+setTimeout(() => {
+  bgm.volume = 0.5;
+  document.addEventListener('click', function startBGM() {
+    bgm.play().catch(()=>{});
+    document.removeEventListener('click', startBGM);
+}, { once: true });
+  showDialog(0);
+}, 300);
+
+// ─── PHASE 2 SETUP ───────────────────────────────────
+let mode       = 'prediction';
+let currentSet = predictionSet;
+let qIndex     = 0;
+let totalDone  = 0;
+const total    = predictionSet.length + reasonSet.length;
+
+let dropOrder  = [];  // words in drop area (indices into shuffled)
+let shuffled   = [];
+
+function startPhase2() {
+  charJiro.className = 'char-hidden';
+  charRen.className  = 'char-hidden';
+  setTimeout(() => {
+    document.getElementById('phase1').style.display = 'none';
+    document.getElementById('phase2').style.display = 'flex';
+    loadQuestion();
+  }, 600);
+}
+
+function loadQuestion() {
+  dropOrder = [];
+  shuffled  = shuffle([...currentSet[qIndex]]);
+  document.getElementById('feedback-text').textContent = '';
+  document.getElementById('feedback-text').className = '';
+  renderWordBank();
+  renderDropArea();
+  updateProgress();
+
+  const badge = document.getElementById('mode-badge');
+  if (mode === 'prediction') {
+    badge.textContent = '📌 PREDICTION MODE';
+    badge.className   = 'pred';
+  } else {
+    badge.textContent = '💡 REASON MODE';
+    badge.className   = 'reas';
+  }
+}
+
+function renderWordBank() {
+  const bank = document.getElementById('word-bank');
+  bank.innerHTML = '';
+  shuffled.forEach((word, i) => {
+    const chip = document.createElement('div');
+    chip.className = 'word-chip ' + (mode==='prediction' ? 'pred-chip' : 'reas-chip');
+    chip.textContent = word;
+    chip.dataset.idx = i;
+    if (dropOrder.includes(i)) chip.classList.add('in-drop');
+    chip.addEventListener('click', () => addWordToDrop(i));
+    bank.appendChild(chip);
+  });
+}
+
+function renderDropArea() {
+  const area = document.getElementById('drop-area');
+  area.innerHTML = '';
+  if (dropOrder.length === 0) {
+    area.innerHTML = '<span class="placeholder">Drop or click words to build the sentence…</span>';
+    return;
+  }
+  dropOrder.forEach((idx, pos) => {
+    const chip = document.createElement('div');
+    chip.className = 'drop-chip ' + (mode==='prediction' ? 'pred-chip' : 'reas-chip');
+    chip.textContent = shuffled[idx];
+    chip.title = 'Click to remove';
+    chip.addEventListener('click', () => removeWord(pos));
+    area.appendChild(chip);
+  });
+}
+
+function addWordToDrop(idx) {
+  if (dropOrder.includes(idx)) return;
+  dropOrder.push(idx);
+  renderWordBank();
+  renderDropArea();
+}
+
+function removeWord(pos) {
+  dropOrder.splice(pos, 1);
+  renderWordBank();
+  renderDropArea();
+}
+
+// drag support for word bank
+document.getElementById('word-bank').addEventListener('dragover', e => e.preventDefault());
+document.getElementById('drop-area').addEventListener('dragover', e => { e.preventDefault(); document.getElementById('drop-area').classList.add('drag-over'); });
+document.getElementById('drop-area').addEventListener('dragleave', () => document.getElementById('drop-area').classList.remove('drag-over'));
+document.getElementById('drop-area').addEventListener('drop', e => {
+  e.preventDefault();
+  document.getElementById('drop-area').classList.remove('drag-over');
+  const idx = parseInt(e.dataTransfer.getData('text/plain'));
+  if (!isNaN(idx)) addWordToDrop(idx);
+});
+
+document.getElementById('word-bank').addEventListener('mousedown', e => {
+  const chip = e.target.closest('.word-chip');
+  if (!chip || chip.classList.contains('in-drop')) return;
+  chip.setAttribute('draggable','true');
+  chip.addEventListener('dragstart', de => {
+    de.dataTransfer.setData('text/plain', chip.dataset.idx);
+  }, {once:true});
+});
+
+function checkAnswer() {
+  const userArr    = dropOrder.map(i => shuffled[i]);
+  const correctArr = currentSet[qIndex];
+
+  if (JSON.stringify(userArr) === JSON.stringify(correctArr)) {
+    const fb = document.getElementById('feedback-text');
+    fb.textContent = '✅ Correct!';
+    fb.className   = 'correct';
+
+    totalDone++;
+    qIndex++;
+
+    setTimeout(() => {
+      if (qIndex >= currentSet.length) {
+        if (mode === 'prediction') {
+          mode = 'reason';
+          currentSet = reasonSet;
+          qIndex = 0;
+          loadQuestion();
+        } else {
+          document.getElementById('congrats-overlay').classList.add('show');
+        }
+      } else {
+        loadQuestion();
+      }
+    }, 900);
+
+  } else {
+    const fb = document.getElementById('feedback-text');
+    fb.textContent = '❌ Not quite — check the order.';
+    fb.className   = 'wrong';
+    showWarning();
+  }
+}
+
+function updateProgress() {
+  const pct = (totalDone / total) * 100;
+  document.getElementById('progress-bar').style.width = pct + '%';
+}
+
+// ─── WARNING ─────────────────────────────────────────
+let warnTimeout = null;
+function showWarning() {
+  if (warnTimeout) clearTimeout(warnTimeout);
+  const pick = warningChars[Math.floor(Math.random() * warningChars.length)];
+  const msg  = warningMessages[Math.floor(Math.random() * warningMessages.length)];
+  const wc   = document.getElementById('warning-char');
+  const wb   = document.getElementById('warning-bubble');
+  wc.src = pick.img;
+  wc.className = pick.cls;
+  wb.textContent = msg;
+  if (pick.cls === 'wl') { wb.style.left='260px'; wb.style.right='auto'; }
+  else                   { wb.style.right='260px'; wb.style.left='auto'; }
+  wc.style.opacity='1'; wc.style.transform='translateY(0)';
+  wb.style.opacity='1';
+  warnTimeout = setTimeout(() => {
+    wc.style.opacity='0'; wc.style.transform='translateY(40px)'; wb.style.opacity='0';
+  }, 2200);
+}
+
+function shuffle(arr) {
+  for (let i=arr.length-1; i>0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]] = [arr[j],arr[i]];
+  }
+  return arr;
+}
+</script>
+</body>
+</html>

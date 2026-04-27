@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Module 1 – Classify the Sentences</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+.draggable-neutral {
+    color: var(--text);
+    cursor: grab;
+    display: inline;
+    border-bottom: 2px solid rgba(255,255,255,0.3);
+    padding: 1px 3px;
+    border-radius: 3px;
+    transition: background 0.2s, transform 0.15s;
+    user-select: none;
+}
+.draggable-neutral:hover { background: rgba(255,255,255,0.08); transform: scale(1.02); }
+
+  :root {
+    --bg: #0d0f1a;
+    --panel: #13172b;
+    --panel2: #1a1f38;
+    --accent: #e8c97a;
+    --accent2: #7ab8e8;
+    --text: #e8e6df;
+    --dim: #8a8780;
+    --prediction-color: #f0e6c8;
+    --reason-color: #ff8a7a;
+    --correct: #4caf7d;
+    --wrong: #e05a5a;
+    --shadow: 0 8px 32px rgba(0,0,0,0.6);
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Lato', sans-serif;
+    overflow: hidden;
+  }
+
+  /* ── SCENE ── */
+  #scene {
+    width: 100vw; height: 100vh;
+    position: relative;
+    display: flex; flex-direction: column;
+    background: linear-gradient(180deg, #0a0c18 0%, #131830 60%, #1a2040 100%);
+  }
+
+  /* subtle animated stars */
+  #scene::before {
+    content:'';
+    position:absolute; inset:0;
+    background-image:
+      radial-gradient(1px 1px at 20% 15%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 75% 8%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(1px 1px at 45% 25%, rgba(255,255,255,0.25) 0%, transparent 100%),
+      radial-gradient(1px 1px at 85% 30%, rgba(255,255,255,0.35) 0%, transparent 100%),
+      radial-gradient(1px 1px at 10% 40%, rgba(255,255,255,0.2) 0%, transparent 100%);
+    pointer-events:none;
+  }
+
+  /* ── CHARACTERS ── */
+  #char-jiro, #char-ren {
+    position: absolute;
+    bottom: 80px;
+    height: 82vh;
+    width: auto;
+    object-fit: contain;
+    transition: opacity 0.5s ease, transform 0.5s ease;
+    pointer-events: none;
+    filter: drop-shadow(0 10px 30px rgba(0,0,0,0.7));
+  }
+  #char-jiro { left: 60px; transform-origin: bottom left; }
+  #char-ren  { right: 60px; transform-origin: bottom right; }
+
+  .char-hidden  { opacity: 0 !important; transform: translateY(30px) !important; }
+  .char-visible { opacity: 1 !important; transform: translateY(0) !important; }
+  .char-dim     { opacity: 0.35 !important; filter: brightness(0.5) drop-shadow(0 10px 30px rgba(0,0,0,0.7)) !important; }
+
+  /* ── DIALOG BOX ── */
+  #dialog-box {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 185px;
+    background: linear-gradient(135deg, rgba(13,15,26,0.97) 0%, rgba(20,25,50,0.97) 100%);
+    border-top: 2px solid var(--accent);
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 18px 80px 18px 80px;
+    z-index: 10;
+    box-shadow: 0 -4px 40px rgba(0,0,0,0.8);
+  }
+
+  #dialog-box::before {
+    content:'';
+    position:absolute; top:0; left:0; right:0; height:2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+
+  #speaker-name {
+    font-family: 'Cinzel', serif;
+    font-size: 1.05rem;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    margin-bottom: 8px;
+    text-shadow: 0 0 15px rgba(232,201,122,0.4);
+  }
+
+  #dialog-text {
+    font-size: 1.18rem;
+    line-height: 1.7;
+    color: var(--text);
+    min-height: 3.5em;
+  }
+
+  #dialog-text .bullet { display: block; margin-left: 1.5em; }
+
+  #next-hint {
+    position: absolute;
+    bottom: 16px; right: 30px;
+    font-size: 0.78rem;
+    color: var(--accent);
+    opacity: 0;
+    animation: blink 1.4s ease-in-out infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:0.2} 50%{opacity:1} }
+
+  /* ── ACTIVITY PHASE ── */
+  #activity-phase {
+    display: none;
+    width: 100vw; height: 100vh;
+    position: relative;
+    background: linear-gradient(160deg, #0d1020 0%, #121830 100%);
+    overflow: hidden;
+  }
+
+  #activity-phase::before {
+    content:'';
+    position:absolute; inset:0;
+    background: radial-gradient(ellipse at 30% 50%, rgba(122,184,232,0.04) 0%, transparent 60%),
+                radial-gradient(ellipse at 70% 50%, rgba(232,201,122,0.04) 0%, transparent 60%);
+    pointer-events:none;
+  }
+
+  #activity-inner {
+    display: flex;
+    width: 100%; height: 100%;
+    gap: 0;
+  }
+
+  /* LEFT — dialog text */
+  #dialog-panel {
+    width: 48%;
+    height: 100%;
+    overflow-y: auto;
+    padding: 36px 28px 36px 48px;
+    border-right: 1px solid rgba(232,201,122,0.15);
+    scrollbar-width: thin;
+    scrollbar-color: var(--accent) transparent;
+  }
+
+  #dialog-panel h2 {
+    font-family: 'Cinzel', serif;
+    font-size: 1rem;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(232,201,122,0.2);
+  }
+
+  .conv-line { margin-bottom: 14px; font-size: 1.05rem; line-height: 1.65; }
+  .conv-speaker { font-weight: 700; color: var(--accent2); }
+  .conv-gap { margin-bottom: 20px; }
+
+  .draggable-pred {
+    font-weight: 700;
+    color: var(--prediction-color);
+    cursor: grab;
+    display: inline;
+    border-bottom: 2px solid rgba(240,230,200,0.4);
+    padding: 1px 3px;
+    border-radius: 3px;
+    transition: background 0.2s, transform 0.15s;
+    user-select: none;
+  }
+  .draggable-pred:hover { background: rgba(240,230,200,0.12); transform: scale(1.02); }
+
+  .draggable-reason {
+    color: var(--reason-color);
+    cursor: grab;
+    display: inline;
+    border-bottom: 2px solid rgba(255,138,122,0.4);
+    padding: 1px 3px;
+    border-radius: 3px;
+    transition: background 0.2s, transform 0.15s;
+    user-select: none;
+  }
+  .draggable-reason:hover { background: rgba(255,138,122,0.1); transform: scale(1.02); }
+
+  .dragging { opacity: 0.4; cursor: grabbing; }
+  .placed { opacity: 0.3; cursor: default; border-bottom: none; pointer-events: none; }
+
+  /* RIGHT — table */
+  #table-panel {
+    width: 52%;
+    height: 100%;
+    padding: 36px 40px 36px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow-y: auto;
+  }
+
+  #table-panel h2 {
+    font-family: 'Cinzel', serif;
+    font-size: 1rem;
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    margin-bottom: 4px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(232,201,122,0.2);
+  }
+
+  #classify-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 10px;
+    flex: 1;
+  }
+
+  .col-header {
+    font-family: 'Cinzel', serif;
+    font-size: 0.92rem;
+    letter-spacing: 0.12em;
+    padding: 14px 20px;
+    border-radius: 8px;
+    text-align: center;
+    width: 50%;
+  }
+  .col-header.pred-header { background: rgba(240,230,200,0.12); color: var(--prediction-color); border: 1px solid rgba(240,230,200,0.25); }
+  .col-header.reason-header { background: rgba(255,138,122,0.1); color: var(--reason-color); border: 1px solid rgba(255,138,122,0.25); }
+
+  .drop-zone {
+    vertical-align: top;
+    min-height: 280px;
+    padding: 12px;
+    border-radius: 10px;
+    border: 2px dashed rgba(255,255,255,0.15);
+    transition: border-color 0.2s, background 0.2s;
+    position: relative;
+  }
+  .drop-zone.pred-zone { background: rgba(240,230,200,0.04); }
+  .drop-zone.reason-zone { background: rgba(255,138,122,0.04); }
+  .drop-zone.drag-over { border-color: var(--accent); background: rgba(232,201,122,0.08); }
+
+  .drop-zone .empty-hint {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    font-size: 0.8rem; color: var(--dim);
+    pointer-events: none; text-align: center;
+    transition: opacity 0.3s;
+  }
+
+  .dropped-item {
+    padding: 9px 14px;
+    margin-bottom: 8px;
+    border-radius: 6px;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    animation: dropIn 0.3s ease;
+  }
+  @keyframes dropIn { from{opacity:0;transform:translateY(-10px)} to{opacity:1;transform:translateY(0)} }
+  .dropped-item.pred-item { background: rgba(240,230,200,0.14); color: var(--prediction-color); border-left: 3px solid var(--prediction-color); }
+  .dropped-item.reason-item { background: rgba(255,138,122,0.12); color: var(--reason-color); border-left: 3px solid var(--reason-color); }
+
+  /* ── LEGEND ── */
+  #legend {
+    display: flex; gap: 24px; align-items: center;
+    padding: 10px 16px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.07);
+    font-size: 0.82rem;
+  }
+  .legend-item { display: flex; align-items: center; gap: 8px; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 3px; }
+  .pred-dot { background: var(--prediction-color); }
+  .reason-dot { background: var(--reason-color); }
+
+  /* ── WARNING OVERLAY ── */
+  #warning-overlay {
+    position: fixed; inset: 0;
+    z-index: 100;
+    pointer-events: none;
+    display: flex; align-items: flex-end;
+  }
+
+  #warning-char {
+    position: absolute;
+    bottom: 00px;
+    height: 85vh;
+    width: auto;
+    object-fit: contain;
+    opacity: 0;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+    transform: translateY(40px);
+    filter: drop-shadow(0 10px 30px rgba(0,0,0,0.8));
+  }
+  #warning-char.warn-left { left: 60px; }
+  #warning-char.warn-right { right: 60px; }
+
+  #warning-bubble {
+    position: absolute;
+    background: rgba(13,15,26,0.97);
+    border: 2px solid var(--wrong);
+    border-radius: 14px;
+    padding: 16px 24px;
+    font-family: 'Cinzel', serif;
+    font-size: 1rem;
+    color: var(--wrong);
+    max-width: 320px;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    box-shadow: 0 4px 20px rgba(224,90,90,0.3);
+  }
+
+  /* ── CONGRATS OVERLAY ── */
+  #congrats-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 200;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+  }
+
+  #congrats-overlay.show { display: flex; }
+
+  .congrats-box {
+    background: linear-gradient(135deg, #13172b, #1a2040);
+    border: 2px solid var(--accent);
+    border-radius: 20px;
+    padding: 50px 70px;
+    text-align: center;
+    box-shadow: 0 0 60px rgba(232,201,122,0.2);
+    animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes popIn { from{opacity:0;transform:scale(0.7)} to{opacity:1;transform:scale(1)} }
+
+  .congrats-box h1 {
+    font-family: 'Cinzel', serif;
+    font-size: 2.4rem;
+    color: var(--accent);
+    margin-bottom: 16px;
+    text-shadow: 0 0 30px rgba(232,201,122,0.5);
+  }
+
+  .congrats-box p {
+    font-size: 1.1rem;
+    color: var(--dim);
+    line-height: 1.6;
+    margin-bottom: 30px;
+  }
+
+  .continue-btn {
+    display: inline-block;
+    background: var(--accent);
+    color: #0d0f1a;
+    font-family: 'Cinzel', serif;
+    font-size: 1rem;
+    letter-spacing: 0.15em;
+    padding: 14px 40px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+    box-shadow: 0 4px 20px rgba(232,201,122,0.3);
+  }
+  .continue-btn:hover { background: #f5d98a; transform: translateY(-2px); box-shadow: 0 6px 28px rgba(232,201,122,0.5); }
+
+  /* ── MOBILE RESPONSIVE ── */
+  @media (max-width: 768px) {
+    #char-jiro, #char-ren { height: 45vh; }
+    #char-jiro { left: 10px; }
+    #char-ren  { right: 10px; }
+    #dialog-box { padding: 14px 20px 14px 20px; height: 160px; }
+    #dialog-text { font-size: 0.95rem; line-height: 1.55; }
+    #speaker-name { font-size: 0.9rem; }
+
+    #activity-inner { flex-direction: column; }
+    #dialog-panel { width: 100%; height: 45%; border-right: none; border-bottom: 1px solid rgba(232,201,122,0.15); padding: 16px 18px; }
+    #table-panel { width: 100%; height: 55%; padding: 16px 18px; }
+    #classify-table { border-spacing: 6px; }
+    .col-header { font-size: 0.78rem; padding: 10px 12px; }
+    .drop-zone { min-height: 120px; padding: 8px; }
+    .dropped-item { font-size: 0.85rem; padding: 7px 10px; }
+    .conv-line { font-size: 0.92rem; }
+    #legend { flex-wrap: wrap; gap: 12px; font-size: 0.75rem; }
+
+    #warning-char { height: 45vh; }
+    #warning-char.warn-left { left: 10px; }
+    #warning-char.warn-right { right: 10px; }
+    #warning-bubble { max-width: 220px; font-size: 0.85rem; padding: 12px 16px; }
+    #warning-bubble { bottom: 280px !important; left: 120px !important; right: auto !important; }
+
+    .congrats-box { padding: 30px 24px; width: 90%; }
+    .congrats-box h1 { font-size: 1.6rem; }
+    .congrats-box p { font-size: 0.95rem; }
+    .continue-btn { padding: 12px 28px; font-size: 0.85rem; }
+  }
+
+  @media (max-width: 480px) {
+    #char-jiro, #char-ren { height: 35vh; opacity: 0.6; }
+    #dialog-box { height: 140px; padding: 12px 16px; }
+    #dialog-text { font-size: 0.88rem; }
+    #speaker-name { font-size: 0.82rem; }
+
+    #dialog-panel { padding: 12px 14px; }
+    #table-panel { padding: 12px 14px; }
+    .col-header { font-size: 0.72rem; padding: 8px 10px; }
+    .drop-zone { min-height: 100px; }
+    .dropped-item { font-size: 0.8rem; }
+
+    .congrats-box h1 { font-size: 1.3rem; }
+    .congrats-box p { font-size: 0.85rem; }
+  }
+
+</style>
+<base target="_blank">
+</head>
+<body>
+
+<!-- BGM -->
+<audio id="bgm" src="over.mp3" loop></audio>
+
+<!-- ══════════════════════════════════════════
+     PHASE 1: VISUAL NOVEL DIALOG
+═══════════════════════════════════════════ -->
+<div id="scene">
+  <img id="char-jiro" class="char-hidden" src="Jiro_happy.png" alt="Jiro">
+  <img id="char-ren"  class="char-hidden" src="Ren_normal.png" alt="Ren">
+
+  <div id="dialog-box">
+    <div id="speaker-name">—</div>
+    <div id="dialog-text"></div>
+    <div id="next-hint">▶ Click to continue</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     PHASE 2: ACTIVITY
+═══════════════════════════════════════════ -->
+<div id="activity-phase">
+  <div id="activity-inner">
+
+    <!-- LEFT: conversation -->
+    <div id="dialog-panel">
+      <h2>📖 READ THE CONVERSATION</h2>
+      <div id="conversation-text"></div>
+      <div id="legend" style="margin-top:18px;">
+        <div class="legend-item"><div class="legend-dot pred-dot"></div><span>Prediction sentence</span></div>
+        <div class="legend-item"><div class="legend-dot reason-dot"></div><span>Reason sentence</span></div>
+        <div style="color:var(--dim);font-size:0.78rem;margin-left:auto;">Drag the colored sentences →</div>
+      </div>
+    </div>
+
+    <!-- RIGHT: drop table -->
+    <div id="table-panel">
+      <h2>🎯 CLASSIFY THE SENTENCES</h2>
+      <table id="classify-table">
+        <thead>
+          <tr>
+            <th class="col-header pred-header">📌 Prediction</th>
+            <th class="col-header reason-header">💡 Reason</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="drop-zone pred-zone" id="pred-zone" data-type="prediction">
+              <div class="empty-hint">Drop prediction sentences here</div>
+            </td>
+            <td class="drop-zone reason-zone" id="reason-zone" data-type="reason">
+              <div class="empty-hint">Drop reason sentences here</div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Warning overlay -->
+<div id="warning-overlay">
+  <img id="warning-char" src="" alt="">
+  <div id="warning-bubble"></div>
+</div>
+
+<!-- Congrats overlay -->
+<div id="congrats-overlay">
+  <div class="congrats-box">
+    <h1>🌟 Excellent Work!</h1>
+    <p>You have correctly classified all the sentences.<br>You can identify predictions and reasons — well done!</p>
+    <a href="module2.html" class="continue-btn">Continue to Module 2 →</a>
+  </div>
+</div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────
+const dialogs = [
+  { speaker: 'Jiro', img: 'Jiro_happy.png', side: 'left',
+    text: 'Listen carefully. This task is simple… if you pay attention.' },
+  { speaker: 'Ren',  img: 'Ren_normal.png', side: 'right',
+    text: 'U-um… we will read some sentences from a conversation…' },
+  { speaker: 'Jiro', img: 'Jiro_happy.png', side: 'left',
+    text: 'And your job is to classify them correctly. No guessing.' },
+  { speaker: 'Ren',  img: 'Ren_normal.png', side: 'right',
+    text: 'You will see two categories…<br><span class="bullet">• Prediction</span><span class="bullet">• Reason</span>' },
+  { speaker: 'Jiro', img: 'Jiro_serious.png', side: 'left',
+    text: 'A prediction tells what will happen.<br>👉 Look for <b>"will."</b>' },
+  { speaker: 'Ren',  img: 'Ren_serious.png', side: 'right',
+    text: 'A-and… a reason explains why something happens…<br>👉 using <b>because</b> or <b>since</b>' },
+  { speaker: 'Jiro', img: 'Jiro_serious.png', side: 'left',
+    text: 'Drag each sentence into the correct category.<br>If you understand the pattern, this will be effortless.' },
+  { speaker: 'Ren',  img: 'Ren_dissapointed.png', side: 'right',
+    text: 'It\'s okay if you\'re not sure at first…<br>Just try to look carefully at the words…' },
+  { speaker: 'Jiro', img: 'Jiro_serious.png', side: 'left',
+    text: 'Do not rush. Accuracy matters.' },
+  { speaker: 'Ren',  img: 'Ren_normal.png', side: 'right',
+    text: 'Y-you can do it…' },
+  { speaker: 'Jiro', img: 'Jiro_happy.png', side: 'left',
+    text: 'Begin.' },
+];
+
+// Sentences to classify
+const sentences = [
+  { id:'p1', text:'only the rich will be able to afford it.', type:'prediction' },
+  { id:'p2', text:"So, it won't be a hot item here.", type:'prediction' },
+  { id:'p3', text:"Maybe, but we're not going to focus on that.", type:'prediction' },
+  { id:'p4', text:'I think it will probably replace some jobs like a bell boy at a hotel.', type:'prediction' },
+  { id:'p5', text:'But, it will probably replace some manufacturing jobs.', type:'prediction' },
+  { id:'r1', text:'because it can check on family members or pets at home.', type:'reason' },
+  { id:'r2', text:'since it is not going to be cheap.', type:'reason' },
+  { id:'r3', text:'because the robot can be a useful friend.', type:'reason' },
+  { id:'r4', text:"because this robot can't carry a guest's luggage.", type:'reason' },
+];
+
+const warningMessages = [
+  'That is not right.', 'Try again.', 'Not quite right.', 'You should try again.'
+];
+
+const warningChars = [
+  { img:'Jiro_disappointed.png', side:'warn-left' },
+  { img:'Jiro_surprised.png',    side:'warn-left' },
+  { img:'Ren_dissapointed.png',  side:'warn-right' },
+  { img:'Ren_suprised.png',      side:'warn-right' },
+];
+
+// ─── VISUAL NOVEL PHASE ────────────────────────────────
+let dialogIdx = 0;
+let isAnimating = false;
+
+const charJiro   = document.getElementById('char-jiro');
+const charRen    = document.getElementById('char-ren');
+const speakerEl  = document.getElementById('speaker-name');
+const textEl     = document.getElementById('dialog-text');
+const nextHint   = document.getElementById('next-hint');
+const bgm        = document.getElementById('bgm');
+
+function showDialog(idx) {
+  if (idx >= dialogs.length) { startActivity(); return; }
+  const d = dialogs[idx];
+  isAnimating = true;
+
+  const currentSide = d.side;
+  const otherJiro = currentSide === 'left' ? charRen : charJiro;
+  const activeChar = currentSide === 'left' ? charJiro : charRen;
+
+  // dim/hide other
+  otherJiro.className = 'char-hidden';
+
+  // update active
+  activeChar.src = d.img;
+  activeChar.className = 'char-visible';
+
+  speakerEl.textContent = d.speaker;
+  textEl.innerHTML = d.text;
+  nextHint.style.opacity = '0';
+
+  setTimeout(() => {
+    nextHint.style.opacity = '';
+    isAnimating = false;
+  }, 600);
+}
+
+function advance() {
+  if (isAnimating) return;
+  dialogIdx++;
+  if (dialogIdx < dialogs.length) showDialog(dialogIdx);
+  else startActivity();
+}
+
+document.getElementById('scene').addEventListener('click', advance);
+document.addEventListener('keydown', e => {
+  if (document.getElementById('scene').style.display !== 'none') advance();
+});
+
+// start
+setTimeout(() => {
+  bgm.volume = 0.5;
+  document.addEventListener('click', function startBGM() {
+    bgm.play().catch(()=>{});
+    document.removeEventListener('click', startBGM);
+}, { once: true });
+  showDialog(0);
+}, 300);
+
+// ─── TRANSITION TO ACTIVITY ────────────────────────────
+function startActivity() {
+  // fade out characters
+  charJiro.className = 'char-hidden';
+  charRen.className  = 'char-hidden';
+
+  setTimeout(() => {
+    document.getElementById('scene').style.display = 'none';
+    document.getElementById('activity-phase').style.display = 'block';
+    buildConversation();
+    setupDropZones();
+  }, 600);
+}
+
+// ─── BUILD CONVERSATION ────────────────────────────────
+const conversation = [
+  { speaker:'Benny', text:`Hi, Donna. You look so happy. What's with the smile?` },
+  { speaker:'Donna', text:`Hi, Benny. I'm so glad. Finally, I found an incredible invention to talk about for my presentation next week.` },
+  { speaker:'Benny', text:`Good for you! What is it? Tell me about it` },
+  { speaker:'Donna', text:`It's a robot most suitable for homes and businesses. You can call it Temi. This robot can take photos and play games, music, and videos. It also has a small shelf at its back to carry a load up to 3 kg.` },
+  { speaker:'Benny', text:`That doesn't sound very unusual for a robot. Why do you find it incredible?` },
+  { speaker:'Donna', text:`Well, let me finish. It has more benefits. For example, it can function as home security on wheels `, highlights:[
+    { text:'because it can check on family members or pets at home.', id:'r1', type:'reason' }
+  ], after:` With its sensors, this robot can avoid bumping into things, such as walls and furniture. We can program it to go to places, such as the bedroom, living room, and kitchen.` },
+  { speaker:'Benny', text:`Wow. In my opinion, `, highlights:[
+    { text:'only the rich will be able to afford it', id:'p1', type:'prediction' }
+  ], mid:` `, highlights2:[
+    { text:'since it is not going to be cheap.', id:'r2', type:'reason' }
+  ], after:` `, highlights3:[
+    { text:"So, it won't be a hot item here.", id:'p2', type:'prediction' }
+  ]},
+  { speaker:'Donna', text:``, highlights:[
+    { text:"Maybe, but we're not going to focus on that.", id:'p3', type:'prediction' }
+  ], after:` Let me continue. People who are alone at home can benefit from the robot `, highlights2:[
+    { text:'because the robot can be a useful friend.', id:'r3', type:'reason' }
+  ]},
+  { speaker:'Benny', text:`Okay. What about its use for business?` },
+  { speaker:'Donna', text:`At the office, this robot can welcome visitors and answer their questions.` },
+  { speaker:'Benny', text:`Cool! `, highlights:[
+    { text:'I think it will probably replace some jobs like a bell boy at a hotel.', id:'p4', type:'prediction' }
+  ]},
+  { speaker:'Donna', text:`Hmmm... I don't think so `, highlights:[
+    { text:"because this robot can't carry a guest's luggage.", id:'r4', type:'reason' }
+  ], after:` `, highlights2:[
+    { text:'But, it will probably replace some manufacturing jobs.', id:'p5', type:'prediction' }
+  ]},
+  { speaker:'Benny', text:`Ok. Well, now I agree with you. This invention is really incredible.` },
+];
+
+function buildConversation() {
+  const container = document.getElementById('conversation-text');
+  container.innerHTML = '';
+
+  conversation.forEach((line, li) => {
+    const div = document.createElement('div');
+    div.className = 'conv-line' + (li > 0 && line.speaker !== conversation[li-1].speaker ? ' conv-gap' : '');
+
+    let html = `<span class="conv-speaker">${line.speaker}:</span> `;
+
+    // Build text with highlights
+    html += line.text || '';
+
+    function addHighlights(hArr) {
+      if (!hArr) return;
+      hArr.forEach(h => {
+        const cls = 'draggable-neutral';
+        html += `<span class="${cls}" draggable="true" data-id="${h.id}" data-type="${h.type}" id="drag-${h.id}">${h.text}</span>`;
+      });
+    }
+
+    addHighlights(line.highlights);
+    if (line.mid) html += line.mid;
+    addHighlights(line.highlights2);
+    if (line.after) html += line.after;
+    addHighlights(line.highlights3);
+
+    div.innerHTML = html;
+    container.appendChild(div);
+  });
+
+  // attach drag events
+  document.querySelectorAll('[draggable="true"][data-id]').forEach(el => {
+    el.addEventListener('dragstart', onDragStart);
+    el.addEventListener('dragend',   onDragEnd);
+  });
+}
+
+// ─── DRAG & DROP ───────────────────────────────────────
+let draggedId   = null;
+let draggedType = null;
+let draggedEl   = null;
+let placedCount = 0;
+const totalSentences = sentences.length;
+
+function onDragStart(e) {
+  draggedId   = this.dataset.id;
+  draggedType = this.dataset.type;
+  draggedEl   = this;
+  this.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+}
+
+function onDragEnd() {
+  this.classList.remove('dragging');
+}
+
+function setupDropZones() {
+  ['pred-zone','reason-zone'].forEach(zoneId => {
+    const zone = document.getElementById(zoneId);
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+    zone.addEventListener('drop', e => {
+      e.preventDefault();
+      zone.classList.remove('drag-over');
+      handleDrop(zone);
+    });
+  });
+}
+
+function handleDrop(zone) {
+  if (!draggedId) return;
+  const zoneType = zone.dataset.type;
+
+  if (draggedType !== zoneType) {
+    // wrong
+    showWarning();
+    draggedId = null; draggedEl = null; draggedType = null;
+    return;
+  }
+
+  // correct
+  const hint = zone.querySelector('.empty-hint');
+  if (hint) hint.style.display = 'none';
+
+  const item = document.createElement('div');
+  item.className = 'dropped-item ' + (zoneType === 'prediction' ? 'pred-item' : 'reason-item');
+  item.textContent = draggedEl.textContent;
+  zone.appendChild(item);
+
+  // mark as placed
+  draggedEl.classList.add('placed');
+  draggedEl.setAttribute('draggable', 'false');
+
+  placedCount++;
+  if (placedCount >= totalSentences) {
+    setTimeout(() => {
+      document.getElementById('congrats-overlay').classList.add('show');
+    }, 500);
+  }
+
+  draggedId = null; draggedEl = null; draggedType = null;
+}
+
+// ─── WARNING ───────────────────────────────────────────
+let warningTimeout = null;
+
+function showWarning() {
+  if (warningTimeout) clearTimeout(warningTimeout);
+
+  const pick = warningChars[Math.floor(Math.random() * warningChars.length)];
+  const msg  = warningMessages[Math.floor(Math.random() * warningMessages.length)];
+
+  const wChar   = document.getElementById('warning-char');
+  const wBubble = document.getElementById('warning-bubble');
+
+  wChar.src = pick.img;
+  wChar.className = pick.side;
+  wBubble.textContent = msg;
+
+  // position bubble near char
+  if (pick.side === 'warn-left') {
+    wBubble.style.left  = '420px';
+    wBubble.style.right = 'auto';
+    wBubble.style.bottom = '460px';
+  } else {
+    wBubble.style.right = '420px';
+    wBubble.style.left  = 'auto';
+    wBubble.style.bottom = '460px';
+  }
+
+  // fade in
+  requestAnimationFrame(() => {
+    wChar.style.opacity   = '1';
+    wChar.style.transform = 'translateY(0)';
+    wBubble.style.opacity = '1';
+  });
+
+  warningTimeout = setTimeout(() => {
+    wChar.style.opacity   = '0';
+    wChar.style.transform = 'translateY(40px)';
+    wBubble.style.opacity = '0';
+  }, 2200);
+}
+</script>
+</body>
+</html>
